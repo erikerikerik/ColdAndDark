@@ -54,6 +54,7 @@ func _initialize() -> void:
 		for v in ship.rooms[id].levels:
 			if not seen.has([id, v]): bad += 1; printerr("cannot reach level ", v, " in ", id)
 	bad += _reactor(ship)
+	bad += _backup(ship, p)
 	print("rooms %d, reached %d, problems %d" % [ship.rooms.size(), got.size(), bad])
 	quit(1 if bad else 0)
 
@@ -69,4 +70,40 @@ func _reactor(ship: Ship) -> int:
 		for i in 200: r.step(.1)
 		if not is_equal_approx(r.power, run[1]) or r.running != (run[1] > 0.0): bad += 1; printerr("reactor ", run, " gave ", r.status())
 		r.free()
+	return bad
+
+## Hand wheels: one in every room, neighbours get a share, batteries stretch it, and she can never be stranded.
+func _backup(ship: Ship, p: Player) -> int:
+	var bad := 0
+	var b := ship.backup
+	if ship.reactor.running or ship.reactor.reach > 0.0: bad += 1; printerr("the reactor must start offline")
+	for id in ship.rooms:
+		var w: Vector2 = b.wheels[id]
+		p.place(id, w.x, w.y)
+		var s := p.limits()
+		if p.level != w.y or w.x < s.x - 1 or w.x > s.y + 1: bad += 1; printerr("wheel out of reach in ", id)
+		if b.next_to[id].is_empty(): bad += 1; printerr("nothing touches ", id)
+	for l in ship.links:                       # a dead lift must have its wheel on the same floor
+		if l.kind == "lift" or l.kind == "tower":
+			for id in [int(l.a), int(l.b)]:
+				var landing: float = ship.rooms[id].levels[-1] if id == int(l.a) else ship.rooms[id].levels[0]
+				if b.wheels[id].y != landing: bad += 1; printerr("she could get stuck at the lift in ", id)
+	for id in b.charge: b.charge[id] = 0.0
+	for i in 60: b.spin(405, .1); b.step(.1)
+	if b.charge[405] < 1.0 or ship.level(405) < 1.0: bad += 1; printerr("six seconds of spinning should fill 405")
+	if not is_equal_approx(ship.level(404), Backup.SHARE) or not is_equal_approx(ship.level(305), Backup.SHARE): bad += 1; printerr("neighbours should get a share")
+	if ship.level(110) != 0.0: bad += 1; printerr("power leaked too far")
+	var times: Array[float] = []
+	for n in [0, 1, 2]:
+		b.charge[405] = 1.0
+		b.speed[405] = 0.0
+		b.plugged[405] = n
+		var t := 0.0
+		while b.charge[405] > 0.0: b.step(.1); t += .1
+		times.append(t)
+	if not (absf(times[0] - 45) < 1 and absf(times[1] - 135) < 1 and absf(times[2] - 225) < 1): bad += 1; printerr("discharge times ", times)
+	b.plugged[405] = 0
+	print("hand wheels checked: %d, lasts %s seconds" % [b.wheels.size(), times.map(func(t): return roundi(t))])
+	ship.use_station({"act": "start", "room": 414})
+	if ship.reactor.running: bad += 1; printerr("the console worked without power")
 	return bad

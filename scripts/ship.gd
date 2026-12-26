@@ -11,6 +11,8 @@ var info: Dictionary
 var rooms := {}   # number -> dictionary from ship.json
 var links: Array = []
 var reactor: Reactor
+var backup: Backup
+var link_nodes: Array[ShipLinks] = []
 var nodes := {}   # number -> ShipRoom
 
 func _ready() -> void:
@@ -36,20 +38,48 @@ func _ready() -> void:
 	hall.show_behind_parent = true
 	hall.position -= nodes[414].position
 	nodes[414].add_child(hall)
-	var over := ShipLinks.new()
-	over.name = "Links"
-	over.ship = self
-	add_child(over)
+	backup = Backup.new()
+	backup.name = "Backup"
+	backup.setup(self)
+	add_child(backup)
+	for l in links:
+		var n := ShipLinks.new()
+		n.ship = self
+		n.link = l
+		link_nodes.append(n)
+		add_child(n)
+	var hand := Wheels.new()
+	hand.name = "Wheels"
+	hand.ship = self
+	add_child(hand)
 	var desks := Stations.new()
 	desks.name = "Stations"
 	desks.reactor = reactor
+	desks.ship = self
 	add_child(desks)
 
-## Power spreads out from the reactor. At half power it only gets partway.
+## Power in a room, 0 to 1. The reactor beats everything; without it there are only the hand wheels.
+func level(id: int) -> float:
+	return 1.0 if by_reactor(id) else backup.level(id)
+
+func by_reactor(id: int) -> bool:
+	return reactor.reach > 0.0 and rect_of(rooms[id]).get_center().distance_to(rect_of(rooms[414]).get_center()) <= reactor.reach
+
+func powered(id: int) -> bool: return level(id) >= Backup.ENOUGH
+
 func _process(_d: float) -> void:
-	var from := rect_of(rooms[414]).get_center()
-	for id in nodes:
-		nodes[id].lit = reactor.reach > 0.0 and rect_of(rooms[id]).get_center().distance_to(from) <= reactor.reach
+	for id in nodes: nodes[id].show_power(level(id), by_reactor(id))
+	for n in link_nodes:
+		var best: float = maxf(nodes[int(n.link.a)].level, nodes[int(n.link.b)].level)
+		n.modulate = Color(.2, .23, .32).lerp(Color.WHITE, clampf(best, 0.0, 1.0))
+	if reactor.pumping and not powered(414):
+		reactor.pumping = false
+		reactor.said.emit("The pump died with the power.")
+
+## Use a console. Valves turn by hand; everything else needs power in the room.
+func use_station(s: Dictionary) -> void:
+	if s.act != "bypass" and not powered(s.room): reactor.said.emit("The console is dead. Spin the backup in this room.")
+	else: reactor.use(s.act)
 
 func _build_hull() -> void:
 	var src := TileSetAtlasSource.new()
@@ -65,6 +95,7 @@ func _build_hull() -> void:
 	ts.add_source(src, 0)
 	var layer := TileMapLayer.new()
 	layer.name = "Hull"
+	layer.modulate = Color(.62, .66, .78)
 	layer.scale = Vector2(.25, .25)   # hull art has 4 pixels per game unit
 	layer.tile_set = ts
 	add_child(layer)

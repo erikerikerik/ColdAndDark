@@ -3,18 +3,32 @@ extends Node2D
 ## One room: its painted wall, walkways, and any of the 2016 art that belongs there.
 ## Keeps a small picture loaded always and swaps in the hi-res one only when you zoom in on it.
 
-const UNLIT := Color(.5, .55, .7)
+const DARK := Color(.11, .135, .21)         # no power at all
+const EMERGENCY := Color(1.0, .82, .60)     # hand wheel: warm and a bit weak
 var r: Dictionary
 var system_color: Color
-var lit := false: set = _set_lit   # does this room have power?
+var level := -1.0                           # power, 0 to 1
 var wall: Polygon2D
 var path := ""
 var close := false
 
-func _set_lit(on: bool) -> void:
-	if on == lit: return
-	lit = on
-	if is_inside_tree(): create_tween().tween_property(self, "modulate", Color.WHITE if on else UNLIT, .35)
+## Show the room at this much power. full = reactor power, which is whiter than the hand wheels.
+func show_power(to: float, full: bool) -> void:
+	if to > 0.0 and to < .14 and not full: to *= .55 + .45 * float(fmod(Time.get_ticks_msec() / 90.0, 7.0) > 2.0)   # guttering out
+	if absf(to - level) < .002: return
+	level = to if level < 0.0 else lerpf(level, to, .22)
+	var c := DARK.lerp(Color.WHITE if full else EMERGENCY, pow(clampf(level, 0.0, 1.0), .8))
+	self_modulate = c
+	for k in get_children():
+		if k != wall: k.modulate = c
+	if wall: wall.material.set_shader_parameter("tint", Vector3(c.r, c.g, c.b))
+
+func show_lamp(on: bool, at := Vector2.ZERO, facing := 1) -> void:
+	if wall == null: return
+	wall.material.set_shader_parameter("lamp", (1.0 - clampf(level, 0.0, 1.0) * .8) if on else 0.0)
+	if on:
+		wall.material.set_shader_parameter("her", at)
+		wall.material.set_shader_parameter("facing", float(facing))
 
 func setup(room: Dictionary, about: Dictionary) -> void:
 	r = room
@@ -22,7 +36,6 @@ func setup(room: Dictionary, about: Dictionary) -> void:
 	path = "res://art/rooms_hi/%03d.png" % r.id
 
 func _ready() -> void:
-	modulate = Color.WHITE if lit else UNLIT
 	var q := Ship.rect_of(r)
 	if r.shape == "pod":
 		_picture("pod", q.position, 1.0 / 3.0)
@@ -30,6 +43,8 @@ func _ready() -> void:
 	wall = Polygon2D.new()
 	wall.polygon = Ship.outline(r)
 	wall.show_behind_parent = true
+	wall.material = ShaderMaterial.new()
+	wall.material.shader = preload("res://shaders/room_light.gdshader")
 	_wear(load("res://art/rooms/%03d.png" % r.id), 1.0)
 	add_child(wall)
 	if r.id == 308: _picture("tree", Vector2(q.position.x + 330, q.end.y - 408), 1.0 / 3.0)

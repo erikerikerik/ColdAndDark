@@ -16,7 +16,7 @@ def save(im, name): im = Image.fromarray(im) if isinstance(im, np.ndarray) else 
 def white(s, w, h, p=2.6): s.lamp(w * .35, -h * .25, 60, (255, 246, 230), p, max(w, h) * 3 + 120); s.lamp(w * 1.1, h * .4, 70, (130, 160, 220), p * .35, max(w, h) * 3 + 120)
 # her
 for part in ("body", "wheel"):
-    s = Scene(48, 48, S, 5); scenes.her(s, 20, 40, part=part, z=2); white(s, 48, 48, 2.9); save(s.render((.16, .16, .2), alpha=True, colors=72), f"hero_{part}")
+    s = Scene(48, 48, S, 5); scenes.her(s, 20, 40, part=part, z=2); white(s, 48, 48, 1.7); save(s.render((.16, .16, .2), alpha=True, colors=72), f"hero_{part}")
 # hull: a 64x64 plate pattern that repeats, then 16 edge tiles (bit 1 up, 2 right, 4 down, 8 left)
 s = Scene(128, 72, S, 7); s.box(0, 0, 128, 72, (40, 46, 56), z=0, t=.1)
 for ox in (0, 64):
@@ -40,6 +40,17 @@ s.lights.append((24, -300, 500, np.array((1, 1, 1), np.float32) * .6, 2600)); im
 s = Scene(34, 40, S, 8); s.box(13, 20, 8, 19, (74, 82, 94), z=0, t=5, prof="round", tex="metal", gloss=.6); s.box(8, 36, 18, 4, (60, 66, 76), r=1, z=2, t=3); s.poly([(2, 4), (32, 4), (30, 23), (4, 23)], (112, 122, 136), z=3, t=5, bev=2, tex="metal", gloss=.6); s.poly([(5, 7), (29, 7), (27.6, 17), (6.4, 17)], (12, 18, 24), z=8, t=-2, bev=.6, gloss=1)
 for k in range(5): s.box(8 + k * 4, 19, 2.6, 2, [(190, 50, 36), (201, 162, 39), (120, 132, 148)][k % 3], z=8, t=1)
 white(s, 34, 40, .9); save(s.render((.14, .14, .18), alpha=True, colors=40), "console")
+# the hand wheel: a stand with a gauge on top and two battery slots, the wheel, and a battery
+s = Scene(34, 56, S, 21); s.box(9, 12, 16, 42, (92, 82, 74), z=0, t=5, bev=2, tex="rust", gloss=.4); s.box(4, 50, 26, 6, (70, 78, 90), r=1, z=2, t=4, tex="metal", gloss=.6); s.box(3, 36, 28, 18, (112, 104, 62), r=1.5, z=4, t=5, bev=1.6, wear=1.3)
+for x in (5, 18): s.box(x - .6, 38.4, 12, 14.4, (16, 18, 22), z=9, t=-3, bev=1); s.box(x + 2, 40, 1.6, 2, (201, 162, 39), z=6, t=.8, tex="metal"); s.box(x + 7, 40, 1.6, 2, (201, 162, 39), z=6, t=.8, tex="metal")
+s.box(3, 0, 28, 9, (168, 52, 36), r=1.6, z=4, t=5, bev=1.6, wear=1.1); s.box(4.6, 2, 24.8, 4.2, (14, 16, 20), z=9, t=-1.4, bev=.6); s.box(14, 8, 6, 6, (92, 100, 112), z=2, t=4, tex="metal"); s.disc(17, 22, 6, (92, 100, 112), z=5, t=4, tex="metal", gloss=.6)
+white(s, 34, 56, .62); save(s.render((.13, .13, .16), alpha=True, colors=56), "spinner_stand")
+s = Scene(30, 30, S, 22); s.ring(15, 15, 12, 2.8, (196, 58, 38), z=2, t=3, prof="round", gloss=.7, wear=1)
+for a in (0, 2.094, 4.189): s.tube([(15, 15), (15 + 11.4 * math.cos(a), 15 + 11.4 * math.sin(a))], 2, (120, 130, 146), z=2)
+s.disc(15, 15, 3.4, (150, 160, 176), z=3, t=3, prof="round", tex="metal", gloss=.8); s.disc(15 + 12, 15, 2.3, (32, 30, 32), z=5, t=3.4, prof="round", gloss=.5); s.lights.append((15, 15, 70, np.ones(3, np.float32) * .34, 240)); save(s.render((.17, .17, .2), alpha=True, colors=48), "spinner_wheel")
+s = Scene(12, 14, S, 23); s.box(1, 2.4, 10, 11.4, (58, 124, 84), r=1, z=0, t=5, bev=1.4, wear=.8, gloss=.5); s.box(1, 5.4, 10, 3.2, (228, 220, 190), z=5, t=.2, wear=1); s.box(5.4, 5.8, 1.2, 2.4, (190, 50, 36), z=5.4, t=.1); s.box(4.8, 6.4, 2.4, 1.2, (190, 50, 36), z=5.4, t=.1)
+for x in (2.4, 7.4): s.box(x, .4, 2.2, 2.6, (201, 162, 39), z=1, t=2, tex="metal", gloss=.9)
+white(s, 12, 14, .6); save(s.render((.15, .15, .18), alpha=True, colors=32), "battery")
 # reactor hall: the wall, then the machinery in front of the plasma
 hist = history(json.load(open(ROOT / "data/ship.json"))); W, H = 648, 536
 r = Hi(414, W, H, "plant", False, [h for h in hist[414] if h[0] == "burn"][:0], SYS["power"]); r.stain(560, 520, 120, 40, amt=.6); r.stain(60, 40, 90, 60, amt=.5); im = r.render(r.tint); (ROOT / "art/rooms_hi").mkdir(exist_ok=True); Image.fromarray(im).quantize(96, dither=0).save(ROOT / "art/rooms_hi/414.png"); Image.fromarray(im).resize((W, H), Image.BOX).save(ROOT / "art/rooms/414.png")

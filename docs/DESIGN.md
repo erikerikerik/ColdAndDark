@@ -12,6 +12,27 @@
 - **Ring.** An early hidden ship sketch shows the tower as one arm of a cross with a pod at each end, so the tower and bottom spike look like a spinning ring seen edge-on.
 - **Body parts layer.** Head, torso, arms and legs drawn separately: she was going to be animated as a jointed puppet.
 
+## Hand wheels: the emergency-emergency backup (decided)
+
+The reactor starts offline and the ship is dark. Every room has a hand wheel.
+
+- Hold E to spin it. About three seconds fills it.
+- A full charge powers that room, and rooms that touch it get part of it (45%). It does not pass on any further.
+- It drains by itself: 45 seconds from full.
+- Each battery plugged into a wheel adds 90 seconds: 2:15 with one, 3:45 with two. Batteries make the charge last longer; they do not fill it.
+- She can carry three batteries and take them back out of a wheel.
+
+Added to make power matter (proposed):
+
+- Lifts between rooms and most consoles need at least 10% power, so light from next door is enough.
+- She has a headlamp, so a dark room is hard to see but never impossible.
+- The bypass valve in 420 turns by hand, with no power needed.
+- The wheel is always on the same floor as the lift, so she can never be stranded. The test checks this.
+- If the power in 414 dies before the reactor is up, the coolant pump stops.
+- Eight batteries, where someone would have kept one: 303, 313, 419, 512, and two each in 318 and 510.
+
+To tune it: the constants at the top of `scripts/backup.gd`.
+
 ## The scaling pixel (decided)
 
 Zoomed out, the set and the hero are very pixelated. Zooming in splits the blocks and gains finer detail.
@@ -53,7 +74,7 @@ A loose order. Each step has at least two ways through.
 
 | Step | One way | Another way | It costs you |
 |---|---|---|---|
-| 1. Get power | Start the backup generator, 610 | Wire battery bank 318 into 317 | Generator eats air; batteries also feed the chair |
+| 1. Get power | Spin hand wheels room by room, then add batteries, and start the backup generator, 610 | Wire battery bank 318 into 317 | Generator eats air; batteries also feed the chair |
 | 2. Keep the sleepers alive | Restore cryo coolant, 202 | Move them to the infirmary, 205, or wake one | Coolant is shared with the engines; a waker breathes |
 | 3. Get air and water | Save the tree: 308, 408, 404 | Run the scrubbers, 320 | Tree is slow; scrubbers burn power |
 | 4. Know where you are | Clear the bow sensor, 101 | Paper charts, 213, plus the data vault, 712 | Outside trip, or a less exact jump |

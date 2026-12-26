@@ -10,6 +10,7 @@ var room := 102
 var level := 0.0
 var riding := false
 var facing := 1
+signal said(text: String)
 
 func _ready() -> void:
 	z_index = 5
@@ -81,6 +82,9 @@ func ride(dir: int) -> void:
 	if riding: return
 	var to := lift(dir)
 	if to.is_empty(): return
+	if to[0] != room and not ship.powered(room):        # lifts between rooms need power; the ones inside a hall are hand winches
+		said.emit("The lift is dead. Spin the backup in this room.")
+		return
 	riding = true
 	var from := room
 	var t := create_tween()
@@ -96,7 +100,10 @@ func ride(dir: int) -> void:
 	t.tween_callback(func(): riding = false)
 
 func _process(delta: float) -> void:
-	if ship == null or get_viewport().gui_get_focus_owner() is LineEdit: return
+	if ship == null: return
+	modulate = Color(.62, .64, .74).lerp(Color.WHITE, clampf(ship.level(room) * 1.4, 0.0, 1.0))
+	for id in ship.nodes: ship.nodes[id].show_lamp(id == room, position + Vector2(facing * 6, -31), facing)
+	if get_viewport().gui_get_focus_owner() is LineEdit: return
 	var fast := 3.0 if Input.is_key_pressed(KEY_SHIFT) else 1.0
 	var dx := int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
 	roll(dx * SPEED * fast * delta)

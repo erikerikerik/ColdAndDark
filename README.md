@@ -8,7 +8,8 @@ Deep Space Repair Vessel Asclepius.47. One survivor wakes up in cryo, in a wheel
 |---|---|
 | A / D | Roll |
 | W / S | Ride a lift (stand on the shaft) |
-| E | Use a console (try 414) |
+| E | Use a console or take a battery. Hold it at a red wheel to spin up power |
+| F | Plug a battery into a wheel, or take it back |
 | Shift | Go faster |
 | Scroll, drag | Zoom, look around |
 | M | Whole ship |

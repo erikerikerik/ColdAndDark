@@ -1,15 +1,16 @@
 class_name ShipLinks
 extends Node2D
-## Doors, lifts and the passages that run through solid hull. Placeholder art.
+## One door, lift, or passage through solid hull. Each is its own node so it can go dark with its rooms.
 
 const SHAFT := preload("res://art/hi/shaft.png")
 var ship: Ship
+var link: Dictionary
 
 func _ready() -> void:
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 
 func _draw() -> void:
-	for l in ship.links:
+	for l in [link]:
 		match l.kind:
 			"door":
 				var a := Ship.rect_of(ship.rooms[int(l.a)])

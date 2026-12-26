@@ -27,5 +27,5 @@ func _draw() -> void:
 		var box := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size)
 		var plate := Rect2(at + Vector2(2, 2), box + Vector2(4, 0))
 		draw_rect(plate, Color(.02, .03, .05, .78 * show))
-		draw_rect(Rect2(plate.position.x, plate.end.y, plate.size.x, maxf(1.0, size / 9.0)), Color(ship.nodes[id].system_color, show))
-		draw_string(font, plate.position + Vector2(2, font.get_ascent(size) - 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(1, 1, 1, show))
+		draw_rect(Rect2(plate.position.x, plate.end.y, plate.size.x, maxf(1.0, size / 9.0)), Color(Color("3a4049").lerp(ship.nodes[id].system_color, clampf(ship.level(id) * 1.6, 0.0, 1.0)), show))
+		draw_string(font, plate.position + Vector2(2, font.get_ascent(size) - 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(.62, .66, .74, show).lerp(Color(1, 1, 1, show), clampf(ship.level(id) * 1.6, 0.0, 1.0)))

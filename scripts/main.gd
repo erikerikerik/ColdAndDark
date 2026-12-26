@@ -51,16 +51,49 @@ func _ready() -> void:
 	ui.add_child(jump)
 	status = _line(ui, box, 16)
 	prompt = _line(ui, box, -116)
-	ship.reactor.said.connect(func(text: String):
-		prompt.text = text
-		said_for = 3.0)
+	for who in [ship.reactor, ship.backup, player]:
+		who.said.connect(func(text: String):
+			prompt.text = text
+			said_for = 3.0)
 	var help := Label.new()
-	help.text = "A/D roll   W/S lift   E use   Shift fast   Scroll zoom   Drag look around   Space back to her   P pixels on/off   M whole ship   G go to room"
+	help.text = "A/D roll   W/S lift   E use or hold to spin   F battery   Shift fast   Scroll zoom   Drag look around   Space back to her   P pixels on/off   M whole ship   G go to room"
 	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	help.add_theme_stylebox_override("normal", box)
 	help.offset_left = 16
 	help.offset_top = -60
 	ui.add_child(help)
+
+func at_wheel() -> bool:
+	return not player.riding and ship.backup.at_wheel(player.room, player.position)
+
+func _use() -> void:
+	var b := ship.backup.battery_near(player.room, player.position)
+	var s := ship.reactor.near(player.room, player.position)
+	if b: ship.backup.take(b)
+	elif s: ship.use_station(s)
+
+func _hint() -> String:
+	if player.riding: return ""
+	if ship.backup.battery_near(player.room, player.position): return "E   Take the battery"
+	var s := ship.reactor.near(player.room, player.position)
+	if s: return "E   " + ship.reactor.label(s.act)
+	if not at_wheel(): return ""
+	var f := ""
+	if ship.backup.carried > 0 and ship.backup.plugged[player.room] < Backup.SLOTS: f = "        F   Plug in a battery"
+	elif ship.backup.plugged[player.room] > 0: f = "        F   Take a battery back"
+	return "Hold E   Spin the backup" + f
+
+func _power_line() -> String:
+	var id := player.room
+	var b := ship.backup
+	var text := "Room %03d: " % id
+	if ship.by_reactor(id): text += "reactor power"
+	elif b.charge[id] > 0.0: text += "backup %d%%, %s left" % [ceili(b.charge[id] * 100), Backup.clock(b.charge[id] * b.lasts(id))]
+	elif b.level(id) > 0.0: text += "%d%% from next door" % ceili(b.level(id) * 100)
+	else: text += "no power"
+	if b.carried > 0: text += "    Batteries: %d" % b.carried
+	if id in [414, 316, 420] or ship.reactor.running or ship.reactor.venting > 0.0: text += "\n" + ship.reactor.status()
+	return text
 
 func _line(ui: CanvasLayer, box: StyleBox, top: float) -> Label:
 	var l := Label.new()
@@ -86,12 +119,14 @@ func _go(text: String) -> void:
 
 func _process(d: float) -> void:
 	ship.look_from(cam.get_screen_center_position(), get_viewport_rect().size / cam.zoom.x, cam.zoom.x)
-	status.text = ship.reactor.status()
-	status.visible = player.room in [414, 316, 420] or ship.reactor.running or ship.reactor.venting > 0.0
+	status.text = _power_line()
 	said_for -= d
-	var here := {} if player.riding else ship.reactor.near(player.room, player.position)
-	if said_for <= 0.0 and here: prompt.text = "E   " + ship.reactor.label(here.act)
-	prompt.visible = said_for > 0.0 or not here.is_empty()
+	if at_wheel() and Input.is_key_pressed(KEY_E) and not jump.has_focus():
+		ship.backup.spin(player.room, d)
+		said_for = 0.0
+	var hint := _hint()
+	if said_for <= 0.0: prompt.text = hint
+	prompt.visible = said_for > 0.0 or hint != ""
 	if follow: cam.position = cam.position.lerp(player.position + Vector2(0, -140.0 / cam.zoom.x), .2)
 	var id := player.room if follow else ship.room_at(get_global_mouse_position())
 	if id != -1 and id != shown: _show(id)
@@ -116,8 +151,9 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.keycode:
 			KEY_E:
-				var s := {} if player.riding else ship.reactor.near(player.room, player.position)
-				if s: ship.reactor.use(s.act)
+				if not player.riding: _use()
+			KEY_F:
+				if at_wheel(): ship.backup.swap(player.room)
 			KEY_SPACE:
 				follow = true
 				cam.zoom = Vector2(2, 2)
