@@ -1,18 +1,22 @@
 class_name Backup
 extends Node
 ## The emergency-emergency backup: a hand wheel in every room.
-## Spin it and the room gets power, and the rooms touching it get part of that. It drains on its own.
-## Batteries plugged into a wheel make the charge last longer. They don't add charge.
+## A short spin buys under a minute; keep spinning and it fills up to five. The rooms touching it get part of the power.
+## It drains on its own. The light steps down as it runs low, then blinks for the last 20 seconds.
+## Batteries plugged into a wheel make the charge drain slower. They don't add charge.
 
 signal said(text: String)
 
-const LASTS := 45.0          # seconds from full to empty with no battery
-const PER_BATTERY := 2.0     # each battery adds this many times LASTS
+const LASTS := 300.0         # seconds from full to empty with no battery: the five-minute maximum
+const BLOCKS := 5            # blocks on the bar, one per minute
+const PER_BATTERY := 1.0     # each battery adds this many times LASTS
+const WARN := 20.0           # seconds left when the lights start to blink
+const STEPS := [[120.0, 1.0], [60.0, .8], [WARN, .55], [0.0, .32]]   # more than this many seconds left -> this much power
 const SLOTS := 2             # batteries per wheel
 const CARRY := 3             # batteries she can hold
 const SHARE := 0.45          # how much of a room's charge its neighbours get
 const ENOUGH := 0.10         # what a lift or a console needs
-const FILL := 0.42           # charge per second at full speed
+const FILL := 0.09           # charge per second at full speed: about 12 seconds to fill
 
 var charge := {}             # room number -> 0..1
 var plugged := {}            # room number -> batteries in the wheel
@@ -45,13 +49,47 @@ func setup(ship: Ship) -> void:
 	# batteries are where someone would have kept one
 	for b in [[303, 178], [313, 84], [510, 126], [510, 296], [318, 34], [318, 64], [512, 214], [419, 96 - 40]]:
 		loose.append({"room": b[0], "at": Vector2(ship.rooms[b[0]].rect[0] + b[1], ship.rooms[b[0]].levels[-1])})
-	charge[102] = 0.35                         # the last of whatever woke her
+	charge[102] = 40.0 / LASTS                 # the last of whatever woke her
 
 ## Power in a room from hand wheels alone.
-func level(id: int) -> float:
-	var best: float = charge[id]
-	for n in next_to[id]: best = maxf(best, charge[n] * SHARE)
-	return best
+func level(id: int) -> float: return _best(id)[0]
+
+## The same, with the warning blink in it. For what you see, not for what works.
+func light(id: int) -> float:
+	var b := _best(id)
+	return b[0] * blink(b[1])
+
+## [power, the room it comes from]
+func _best(id: int) -> Array:
+	var best := own(id)
+	var from := id
+	for n in next_to[id]:
+		if own(n) * SHARE > best:
+			best = own(n) * SHARE
+			from = n
+	return [best, from]
+
+## What this room's own wheel gives: steps down as the time runs out.
+func own(id: int) -> float:
+	if charge[id] <= 0.0: return 0.0
+	for s in STEPS:
+		if time_left(id) > s[0]: return s[1]
+	return 0.0
+
+func time_left(id: int) -> float: return charge[id] * lasts(id)
+
+## 1 normally. In the last 20 seconds the lights dip twice every two seconds, in the last 8 twice every second.
+## Never faster than that: quick flashing can hurt people with photosensitive epilepsy.
+func blink(id: int) -> float:
+	var left := time_left(id)
+	if left <= 0.0 or left > WARN: return 1.0
+	var beat := fmod(left, 2.0 if left > 8.0 else 1.0)
+	var long := 1.0 if left > 8.0 else .7
+	return .25 if beat < .18 * long or (beat > .42 * long and beat < .60 * long) else 1.0
+
+func tint(id: int) -> Color:
+	var left := time_left(id)
+	return Color("ff4a30") if left <= WARN else (Color("ffb43c") if left <= 60.0 else Color("6cf08a"))
 
 func lasts(id: int) -> float: return LASTS * (1.0 + PER_BATTERY * plugged[id])
 func at_wheel(id: int, p: Vector2) -> bool: return absf(p.x - wheels[id].x) < 30.0 and absf(p.y - wheels[id].y) < 4.0
@@ -76,7 +114,7 @@ func swap(id: int) -> void:
 	if carried > 0 and plugged[id] < SLOTS:
 		carried -= 1
 		plugged[id] += 1
-		said.emit("Plugged in. A full spin now lasts %s." % clock(lasts(id)))
+		said.emit("Plugged in. A full charge now lasts %s." % clock(lasts(id)))
 	elif plugged[id] > 0 and carried < CARRY:
 		plugged[id] -= 1
 		carried += 1

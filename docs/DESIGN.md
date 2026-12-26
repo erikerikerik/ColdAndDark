@@ -16,10 +16,13 @@
 
 The reactor starts offline and the ship is dark. Every room has a hand wheel.
 
-- Hold E to spin it. About three seconds fills it.
-- A full charge powers that room, and rooms that touch it get part of it (45%). It does not pass on any further.
-- It drains by itself: 45 seconds from full.
-- Each battery plugged into a wheel adds 90 seconds: 2:15 with one, 3:45 with two. Batteries make the charge last longer; they do not fill it.
+- Hold E to spin it. A second and a half buys about 40 seconds; about 12 seconds fills it to the five-minute maximum.
+- A bar shows the charge: five blocks, one per minute, on screen and on the wheel itself.
+- Rooms that touch it get part of the power (45%). It does not pass on any further.
+- The light steps down as time runs out: full above 2 minutes, then 80%, 55% under 1 minute, 32% under 20 seconds.
+- In the last 20 seconds the lights blink, and faster in the last 8. Never more than about two flashes a second, for people with photosensitive epilepsy.
+- Lifts and consoles keep working on every step, right to the end.
+- Each battery in a wheel slows the drain: a full bar lasts 10 minutes with one, 15 with two. Batteries do not fill it.
 - She can carry three batteries and take them back out of a wheel.
 
 Added to make power matter (proposed):

@@ -68,7 +68,7 @@ func by_reactor(id: int) -> bool:
 func powered(id: int) -> bool: return level(id) >= Backup.ENOUGH
 
 func _process(_d: float) -> void:
-	for id in nodes: nodes[id].show_power(level(id), by_reactor(id))
+	for id in nodes: nodes[id].show_power(1.0 if by_reactor(id) else backup.light(id), by_reactor(id))
 	for n in link_nodes:
 		var best: float = maxf(nodes[int(n.link.a)].level, nodes[int(n.link.b)].level)
 		n.modulate = Color(.2, .23, .32).lerp(Color.WHITE, clampf(best, 0.0, 1.0))

@@ -11,6 +11,7 @@ var jump: LineEdit
 var lens: Lens
 var status: Label
 var prompt: Label
+var bar: ChargeBar
 var said_for := 0.0
 
 func _ready() -> void:
@@ -51,6 +52,12 @@ func _ready() -> void:
 	ui.add_child(jump)
 	status = _line(ui, box, 16)
 	prompt = _line(ui, box, -116)
+	bar = ChargeBar.new()
+	bar.ship = ship
+	bar.player = player
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	ui.add_child(bar)
 	for who in [ship.reactor, ship.backup, player]:
 		who.said.connect(func(text: String):
 			prompt.text = text
@@ -88,8 +95,8 @@ func _power_line() -> String:
 	var b := ship.backup
 	var text := "Room %03d: " % id
 	if ship.by_reactor(id): text += "reactor power"
-	elif b.charge[id] > 0.0: text += "backup %d%%, %s left" % [ceili(b.charge[id] * 100), Backup.clock(b.charge[id] * b.lasts(id))]
-	elif b.level(id) > 0.0: text += "%d%% from next door" % ceili(b.level(id) * 100)
+	elif b.charge[id] > 0.0: text += "%s of power left" % Backup.clock(ceilf(b.time_left(id)))
+	elif b.level(id) > 0.0: text += "weak power from next door"
 	else: text += "no power"
 	if b.carried > 0: text += "    Batteries: %d" % b.carried
 	if id in [414, 316, 420] or ship.reactor.running or ship.reactor.venting > 0.0: text += "\n" + ship.reactor.status()
@@ -120,6 +127,7 @@ func _go(text: String) -> void:
 func _process(d: float) -> void:
 	ship.look_from(cam.get_screen_center_position(), get_viewport_rect().size / cam.zoom.x, cam.zoom.x)
 	status.text = _power_line()
+	bar.position.y = status.position.y + status.size.y + 14
 	said_for -= d
 	if at_wheel() and Input.is_key_pressed(KEY_E) and not jump.has_focus():
 		ship.backup.spin(player.room, d)

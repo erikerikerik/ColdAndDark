@@ -20,10 +20,10 @@ func _draw() -> void:
 		draw_texture(WHEEL, Vector2(-60, -60), seen)
 		draw_set_transform(Vector2.ZERO)
 		var c: float = b.charge[id]
-		for k in 8:                            # gauge across the top of the stand
-			var on: bool = c * 8.0 > k + .02
-			var tint := Color("ff4a30") if c < .25 else (Color("ffb43c") if c < .6 else Color("6cf08a"))
-			draw_rect(Rect2(at + Vector2(-11.6 + k * 3, -53.2), Vector2(2.2, 2.6)), tint if on else Color("1a1e25"))
+		for k in Backup.BLOCKS:                # one block per minute, same as the bar on screen
+			var slot := Rect2(at + Vector2(-11.6 + k * 4.8, -53.2), Vector2(4, 2.6))
+			draw_rect(slot, Color("1a1e25"))
+			draw_rect(Rect2(slot.position, Vector2(4 * clampf(c * Backup.BLOCKS - k, 0.0, 1.0), 2.6)), b.tint(id) if b.blink(id) > .9 else Color("5a1c14"))
 		if c <= 0.0 and ship.level(id) < 1.0 and fmod(Time.get_ticks_msec() / 1000.0 + id * .37, 2.4) < .25:
 			draw_rect(Rect2(at + Vector2(-1.2, -53.2), Vector2(2.4, 2.6)), Color("ff4a30"))   # so it can be found in the dark
 	for l in b.loose:

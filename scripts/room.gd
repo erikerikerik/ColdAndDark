@@ -14,9 +14,8 @@ var close := false
 
 ## Show the room at this much power. full = reactor power, which is whiter than the hand wheels.
 func show_power(to: float, full: bool) -> void:
-	if to > 0.0 and to < .14 and not full: to *= .55 + .45 * float(fmod(Time.get_ticks_msec() / 90.0, 7.0) > 2.0)   # guttering out
 	if absf(to - level) < .002: return
-	level = to if level < 0.0 else lerpf(level, to, .22)
+	level = to if level < 0.0 else lerpf(level, to, .4)
 	var c := DARK.lerp(Color.WHITE if full else EMERGENCY, pow(clampf(level, 0.0, 1.0), .8))
 	self_modulate = c
 	for k in get_children():

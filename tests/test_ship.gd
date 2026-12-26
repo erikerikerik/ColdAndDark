@@ -89,8 +89,13 @@ func _backup(ship: Ship, p: Player) -> int:
 				var landing: float = ship.rooms[id].levels[-1] if id == int(l.a) else ship.rooms[id].levels[0]
 				if b.wheels[id].y != landing: bad += 1; printerr("she could get stuck at the lift in ", id)
 	for id in b.charge: b.charge[id] = 0.0
-	for i in 60: b.spin(405, .1); b.step(.1)
-	if b.charge[405] < 1.0 or ship.level(405) < 1.0: bad += 1; printerr("six seconds of spinning should fill 405")
+	for i in 15: b.spin(405, .1); b.step(.1)
+	while b.speed[405] > 0.0: b.step(.1)
+	var quick := b.time_left(405)
+	if quick < 25.0 or quick > 60.0: bad += 1; printerr("a quick spin should buy about half a minute, got ", quick)
+	for i in 130: b.spin(405, .1); b.step(.1)
+	if b.charge[405] < 1.0 or ship.level(405) < 1.0: bad += 1; printerr("thirteen seconds of spinning should fill 405")
+	if b.time_left(405) > 300.5: bad += 1; printerr("a wheel alone must stop at five minutes")
 	if not is_equal_approx(ship.level(404), Backup.SHARE) or not is_equal_approx(ship.level(305), Backup.SHARE): bad += 1; printerr("neighbours should get a share")
 	if ship.level(110) != 0.0: bad += 1; printerr("power leaked too far")
 	var times: Array[float] = []
@@ -99,10 +104,25 @@ func _backup(ship: Ship, p: Player) -> int:
 		b.speed[405] = 0.0
 		b.plugged[405] = n
 		var t := 0.0
-		while b.charge[405] > 0.0: b.step(.1); t += .1
+		while b.charge[405] > 0.0: b.step(.5); t += .5
 		times.append(t)
-	if not (absf(times[0] - 45) < 1 and absf(times[1] - 135) < 1 and absf(times[2] - 225) < 1): bad += 1; printerr("discharge times ", times)
+	if not (absf(times[0] - 300) < 2 and absf(times[1] - 600) < 2 and absf(times[2] - 900) < 2): bad += 1; printerr("discharge times ", times)
 	b.plugged[405] = 0
+	var was := 9.0
+	for left in [300, 119, 59, 19, 1]:         # light only ever steps down, and even the last step runs a lift next door
+		b.charge[405] = left / 300.0
+		if b.own(405) >= was and left != 1: bad += 1; printerr("no step down at ", left)
+		was = b.own(405)
+		if not ship.powered(405) or not ship.powered(404): bad += 1; printerr("power too weak at ", left)
+	var dips := 0
+	var low := false
+	for i in range(3000, 0, -1):               # blinks only in the last 20 seconds
+		b.charge[405] = i / 10.0 / 300.0
+		var dim := b.blink(405) < .9
+		if dim and i > 200: bad += 1; printerr("blinking too early"); break
+		if dim and not low: dips += 1
+		low = dim
+	if dips < 15: bad += 1; printerr("not enough warning blinks: ", dips)
 	print("hand wheels checked: %d, lasts %s seconds" % [b.wheels.size(), times.map(func(t): return roundi(t))])
 	ship.use_station({"act": "start", "room": 414})
 	if ship.reactor.running: bad += 1; printerr("the console worked without power")
