@@ -39,7 +39,8 @@ func _ready() -> void:
 		return
 	var wall := Polygon2D.new()
 	wall.polygon = Ship.outline(r)
-	wall.texture = load("res://art/wall_%d.png" % ((int(r.id) * 7) % 3))
+	var painted := "res://art/rooms/%03d.png" % r.id   # tools/paint_rooms.py, or painted over by hand
+	wall.texture = load(painted) if ResourceLoader.exists(painted) else load("res://art/wall_0.png")
 	wall.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	var uv := PackedVector2Array()
 	for p in wall.polygon:  # anchored bottom-left so the floor lands on the floor
@@ -95,6 +96,7 @@ func _number(q: Rect2) -> void:
 		"pod": at = q.position + Vector2(304, 16)
 	if r.id == 102: at.x = q.position.x + 196
 	if r.id == 414: at = q.position + Vector2(312, 34); px = 10.0
+	draw_rect(Rect2(at - Vector2(px, px) * 1.5, Vector2(20, 12.5) * px), Color(.04, .05, .07, .72))
 	var s := "%03d" % r.id
 	for i in 3:
 		var bits: String = DIGITS[int(s[i])]

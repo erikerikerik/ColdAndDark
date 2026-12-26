@@ -12,6 +12,12 @@ func _initialize() -> void:
 	if ship.rooms.size() != 96: bad += 1; printerr("expected 96 rooms, got ", ship.rooms.size())
 	for id in ship.rooms:
 		if not ship.info.has("%03d" % id): bad += 1; printerr("no notes for ", id)
+	var pictures := {}
+	for id in ship.rooms:                       # no two rooms may share a picture
+		if id in [9, 414]: continue             # these two have their own art
+		var h := FileAccess.get_md5("res://art/rooms/%03d.png" % id)
+		if h == "" or pictures.has(h): bad += 1; printerr("missing or repeated picture: ", id)
+		pictures[h] = id
 	var seen := {}
 	var todo := [[102, ship.rooms[102].levels[-1]]]
 	while todo:

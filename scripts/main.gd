@@ -88,8 +88,8 @@ func _show(id: int) -> void:
 	shown = id
 	var i: Dictionary = ship.info["%03d" % id]
 	var r: Dictionary = ship.rooms[id]
-	panel.text = "[b]%03d  %s[/b]\nWho: %s\nWhat: %s system\nWhere: deck %d, frame %d from the bow\nWhy: %s\nWhen: stage %d\n[color=#8a94a3]%s[/color]" % [
-		id, i.name, i.who, i.system, r.deck, r.frame, i.why, i.stage, {"drawn": "From your drawings", "decided": "Decided"}.get(i.source, "Suggested, not decided")]
+	panel.text = "[b]%03d  %s[/b]\nWho: %s\nWhat: %s system\nWhere: deck %d, frame %d from the bow\nWhy: %s\nWhen: stage %d\nLook: %s\n[color=#8a94a3]%s[/color]" % [
+		id, i.name, i.who, i.system, r.deck, r.frame, i.why, i.stage, i.look, {"drawn": "From your drawings", "decided": "Decided"}.get(i.source, "Suggested, not decided")]
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
