@@ -38,5 +38,20 @@ func _initialize() -> void:
 		if not got.has(id): bad += 1; printerr("cannot reach ", id)
 		for v in ship.rooms[id].levels:
 			if not seen.has([id, v]): bad += 1; printerr("cannot reach level ", v, " in ", id)
+	bad += _reactor(ship)
 	print("rooms %d, reached %d, problems %d" % [ship.rooms.size(), got.size(), bad])
 	quit(1 if bad else 0)
+
+## Every way to run the reactor, and the way that must fail.
+func _reactor(ship: Ship) -> int:
+	var bad := 0
+	for s in ship.reactor.stations:   # each console is somewhere she can actually stop
+		var span := Ship.span_at(ship.rooms[s.room], s.y - 4)
+		if not ship.rooms[s.room].levels.has(s.y) or s.x < span.x + 14 or s.x > span.y - 14: bad += 1; printerr("console out of reach: ", s)
+	for run in [[["thaw", "pump", "start"], 1.0], [["bypass", "start"], .5], [["start"], 0.0], [["pump", "start"], 0.0]]:
+		var r := Reactor.new()
+		for act in run[0]: r.use(act)
+		for i in 200: r.step(.1)
+		if not is_equal_approx(r.power, run[1]) or r.running != (run[1] > 0.0): bad += 1; printerr("reactor ", run, " gave ", r.status())
+		r.free()
+	return bad

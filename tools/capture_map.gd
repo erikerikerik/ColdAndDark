@@ -9,6 +9,9 @@ func _initialize() -> void:
 	root.add_child(vp)
 	vp.add_child(ship)
 	await process_frame
+	for act in ["thaw", "pump", "start"]: ship.reactor.use(act)   # show it running
+	for i in 80: ship.reactor.step(.1)
+	for i in 60: await process_frame
 	var b: Array = ship.data.hull_box
 	var out := Image.create(int(b[2]) + 64, int(b[3]) + 64, false, Image.FORMAT_RGBA8)
 	for y in range(0, out.get_height(), 2048):

@@ -10,6 +10,8 @@ var data: Dictionary
 var info: Dictionary
 var rooms := {}   # number -> dictionary from ship.json
 var links: Array = []
+var reactor: Reactor
+var nodes := {}   # number -> ShipRoom
 
 func _ready() -> void:
 	data = JSON.parse_string(FileAccess.get_file_as_string("res://data/ship.json"))
@@ -23,10 +25,31 @@ func _ready() -> void:
 		node.name = "Room%03d" % r.id
 		node.setup(r, info["%03d" % r.id])
 		add_child(node)
+		nodes[r.id] = node
+	reactor = Reactor.new()
+	reactor.name = "Reactor"
+	reactor.setup(self)
+	add_child(reactor)
+	var hall := ReactorHall.new()
+	hall.name = "ReactorHall"
+	hall.setup(rooms[414], reactor)
+	hall.show_behind_parent = true
+	hall.position -= nodes[414].position
+	nodes[414].add_child(hall)
 	var over := ShipLinks.new()
 	over.name = "Links"
 	over.ship = self
 	add_child(over)
+	var desks := Stations.new()
+	desks.name = "Stations"
+	desks.reactor = reactor
+	add_child(desks)
+
+## Power spreads out from the reactor. At half power it only gets partway.
+func _process(_d: float) -> void:
+	var from := rect_of(rooms[414]).get_center()
+	for id in nodes:
+		nodes[id].lit = reactor.reach > 0.0 and rect_of(rooms[id]).get_center().distance_to(from) <= reactor.reach
 
 func _build_hull() -> void:
 	var src := TileSetAtlasSource.new()

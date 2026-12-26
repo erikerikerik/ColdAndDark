@@ -6,11 +6,20 @@ const DIGITS := ["01110100011001110101110011000101110", "00100011000010000100001
 	"11111000100010000010000011000101110", "00010001100101010010111110001000010", "11111100001111000001000011000101110",
 	"00110010001000011110100011000101110", "11111000010001000100010000100001000", "01110100011000101110100011000101110", "01110100011000101111000010001001100"]
 const ART := {  # number: [texture, x, y from the room's bottom-left]
-	102: ["cryo_pods", 28, -14], 308: ["tree", 330, 0], 414: ["coolant_loop", 170, -8],
+	102: ["cryo_pods", 28, -14], 308: ["tree", 330, 0],
 }
 var r: Dictionary
 var system_color: Color
+var lit := false: set = _set_lit   # does this room have power?
 var art: Texture2D  # kept here: a texture loaded inside _draw is freed before it reaches the screen
+
+const UNLIT := Color(.7, .74, .84)
+
+func _set_lit(on: bool) -> void:
+	if on == lit: return
+	lit = on
+	queue_redraw()
+	if is_inside_tree(): create_tween().tween_property(self, "modulate", Color.WHITE if on else UNLIT, .35)
 
 func setup(room: Dictionary, about: Dictionary) -> void:
 	r = room
@@ -18,6 +27,7 @@ func setup(room: Dictionary, about: Dictionary) -> void:
 	if ART.has(r.id): art = load("res://art/%s.png" % ART[r.id][0])
 
 func _ready() -> void:
+	modulate = Color.WHITE if lit else UNLIT
 	var q := Ship.rect_of(r)
 	if r.shape == "pod":
 		var s := Sprite2D.new()
@@ -84,7 +94,7 @@ func _number(q: Rect2) -> void:
 		"round": at = q.position + Vector2(q.size.x / 2 - 51, 48)
 		"pod": at = q.position + Vector2(304, 16)
 	if r.id == 102: at.x = q.position.x + 196
-	if r.id == 414: at = q.position + Vector2(270, 34); px = 10.0
+	if r.id == 414: at = q.position + Vector2(312, 34); px = 10.0
 	var s := "%03d" % r.id
 	for i in 3:
 		var bits: String = DIGITS[int(s[i])]
@@ -97,4 +107,4 @@ func _number(q: Rect2) -> void:
 		for b in 35:
 			if bits[b] == "1":
 				draw_rect(Rect2(at + Vector2(i * 6 + b % 5, b / 5) * px, Vector2(px, px)), Color("dfe4ea"))
-	draw_rect(Rect2(at + Vector2(0, 8.5 * px), Vector2(17 * px, px)), system_color.lerp(Color("30353d"), .25))
+	draw_rect(Rect2(at + Vector2(0, 8.5 * px), Vector2(17 * px, px)), system_color.lerp(Color("30353d"), .1 if lit else .5))
