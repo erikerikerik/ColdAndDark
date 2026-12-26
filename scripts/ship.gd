@@ -1,0 +1,89 @@
+class_name Ship
+extends Node2D
+## Builds the whole ship from data/ship.json (shape) and data/rooms.json (names, notes).
+
+const SYSTEMS := {  # the six colours from "look and feel svg.svg"
+	"power": Color("ffe600"), "engines": Color("ff1700"), "nav": Color("2b5cff"),
+	"life": Color("00ff1a"), "cryo": Color("00e5ff"), "crew": Color("ef00ff"),
+}
+var data: Dictionary
+var info: Dictionary
+var rooms := {}   # number -> dictionary from ship.json
+var links: Array = []
+
+func _ready() -> void:
+	data = JSON.parse_string(FileAccess.get_file_as_string("res://data/ship.json"))
+	info = JSON.parse_string(FileAccess.get_file_as_string("res://data/rooms.json"))
+	links = data.links
+	_build_hull()
+	for r in data.rooms:
+		r.id = int(r.id)
+		rooms[r.id] = r
+		var node := ShipRoom.new()
+		node.name = "Room%03d" % r.id
+		node.setup(r, info["%03d" % r.id])
+		add_child(node)
+	var over := ShipLinks.new()
+	over.name = "Links"
+	over.ship = self
+	add_child(over)
+
+func _build_hull() -> void:
+	var src := TileSetAtlasSource.new()
+	src.texture = load("res://art/hull.png")
+	src.texture_region_size = Vector2i(8, 8)
+	for y in 8:
+		for x in 8:
+			src.create_tile(Vector2i(x, y))
+	for x in 16:
+		src.create_tile(Vector2i(x, 8))
+	var ts := TileSet.new()
+	ts.tile_size = Vector2i(8, 8)
+	ts.add_source(src, 0)
+	var layer := TileMapLayer.new()
+	layer.name = "Hull"
+	layer.tile_set = ts
+	add_child(layer)
+	var solid := {}
+	for run in data.hull_runs:
+		for x in range(int(run[1]), int(run[2])):
+			solid[Vector2i(x, int(run[0]))] = true
+	for c: Vector2i in solid:
+		var edge := 0
+		if not solid.has(c + Vector2i.UP): edge |= 1
+		if not solid.has(c + Vector2i.RIGHT): edge |= 2
+		if not solid.has(c + Vector2i.DOWN): edge |= 4
+		if not solid.has(c + Vector2i.LEFT): edge |= 8
+		layer.set_cell(c, 0, Vector2i(edge, 8) if edge else Vector2i(posmod(c.x, 8), posmod(c.y, 8)))
+
+static func rect_of(r: Dictionary) -> Rect2:
+	return Rect2(r.rect[0], r.rect[1], r.rect[2], r.rect[3])
+
+static func outline(r: Dictionary) -> PackedVector2Array:
+	var p := PackedVector2Array()
+	if r.has("poly"):
+		for v in r.poly: p.append(Vector2(v[0], v[1]))
+	else:
+		var q := rect_of(r)
+		p = PackedVector2Array([q.position, Vector2(q.end.x, q.position.y), q.end, Vector2(q.position.x, q.end.y)])
+	return p
+
+## Left and right limits of the floor at height y inside a room.
+static func span_at(r: Dictionary, y: float) -> Vector2:
+	if not r.has("poly"):
+		return Vector2(r.rect[0], r.rect[0] + r.rect[2])
+	var p := outline(r)
+	var hit: Array[float] = []
+	for i in p.size():
+		var a := p[i]
+		var b := p[(i + 1) % p.size()]
+		if (a.y <= y) != (b.y <= y):
+			hit.append(a.x + (y - a.y) / (b.y - a.y) * (b.x - a.x))
+	hit.sort()
+	return Vector2(hit[0], hit[-1]) if hit.size() > 1 else Vector2(r.rect[0], r.rect[0] + r.rect[2])
+
+func room_at(p: Vector2) -> int:
+	for id in rooms:
+		if rect_of(rooms[id]).has_point(p) and Geometry2D.is_point_in_polygon(p, outline(rooms[id])):
+			return id
+	return -1

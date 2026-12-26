@@ -1,0 +1,29 @@
+# Design notes
+
+## What the 2016 files say
+
+- **Dates.** Mood boards June 2015. Main push May to July 2016. Last work 17 October 2016: `test_hallway.png`, then `4k_ship.jpg`, then `Application 3.mfa`, a Clickteam Fusion file with the ship drawing loaded at half size.
+- **Size.** Standing figures in the drawing are about 27 px tall. At 1.75 m each, a normal room is about 14 m wide and 7.5 m high, and the ship is about 415 m long. In the game she is about 40 px tall seated, a room is 320x176, and the ship is 9,632 px long.
+- **102, bow top.** Cryo pods, a person on a red med bed, a figure in a wheelchair: the opening scene.
+- **009, tower.** A holo-planet on a pedestal, wall screens, and a pilot seat out in a honeycomb glass nose: navigation and command.
+- **308, dome.** The tree has two gallery levels, a ladder, a curved ramp, a pump box on the left, and roots that drop through the floor into a water basin. Room 408 sits right under the trunk, so it is the basin.
+- **engine.psd.** Three tanks feed a coolant line, frozen or clogged at the third, down to a pump. A second (red) pipe run and a mezzanine. Placed in 414, the only hall tall enough. That placement is a guess.
+- **Colour.** The six palette colours fade to grey as they leave the centre. Read here as six systems, with colour meaning "powered": power yellow, engines red, nav blue, life green, cryo cyan, crew magenta.
+- **Ring.** An early hidden ship sketch shows the tower as one arm of a cross with a pod at each end, so the tower and bottom spike look like a spinning ring seen edge-on.
+- **Body parts layer.** Head, torso, arms and legs drawn separately: she was going to be animated as a jointed puppet.
+
+## Draft steps (proposed)
+
+A loose order. Each step has at least two ways through.
+
+| Step | One way | Another way | It costs you |
+|---|---|---|---|
+| 1. Get power | Start the backup generator, 610 | Wire battery bank 318 into 317 | Generator eats air; batteries also feed the chair |
+| 2. Keep the sleepers alive | Restore cryo coolant, 202 | Move them to the infirmary, 205, or wake one | Coolant is shared with the engines; a waker breathes |
+| 3. Get air and water | Save the tree: 308, 408, 404 | Run the scrubbers, 320 | Tree is slow; scrubbers burn power |
+| 4. Know where you are | Clear the bow sensor, 101 | Paper charts, 213, plus the data vault, 712 | Outside trip, or a less exact jump |
+| 5. Fix the drive | Clear the coolant line and pump in 414 | Bypass through 420 and 515 | 414 needs height or legs; bypass halves the coolant |
+| 6. Aim the ship | Nav core, 711 | Gyros by hand, 710 | Power, or precision |
+| 7. Jump | From the command pod, 009 | Manual thrust station, 427 | 427 is at the far end of the ship |
+
+**Space legs:** built in 412. They open ladders, gaps and high mezzanines that the chair can't use. They drain cells from 318 or the suit batteries in 510. The chair never needs power, so it stays useful.
