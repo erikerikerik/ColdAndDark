@@ -12,6 +12,19 @@
 - **Ring.** An early hidden ship sketch shows the tower as one arm of a cross with a pod at each end, so the tower and bottom spike look like a spinning ring seen edge-on.
 - **Body parts layer.** Head, torso, arms and legs drawn separately: she was going to be animated as a jointed puppet.
 
+## The scaling pixel (decided)
+
+Zoomed out, the set and the hero are very pixelated. Zooming in splits the blocks and gains finer detail.
+
+- One lens covers the whole world, so she and the rooms always share the same grid.
+- Block size runs from 16 game units (whole ship) to a quarter of a unit (full hi-res art).
+- Blocks stay fixed to the ship, so nothing crawls as the camera moves. New detail arrives from the middle of the view outwards.
+- Bigger blocks also use fewer, stronger colours.
+- Room numbers get a readable tag once the painted ones turn into blocks.
+- Hi-res pictures load only for rooms you are close to.
+
+To tune it: `FULL` and `level_for` in `scripts/lens.gd`.
+
 ## Room 414, the reactor hall (decided)
 
 The ship's showpiece: a place for the best art, effects and interactions.
@@ -32,7 +45,7 @@ No two rooms share a picture, and nothing is random decoration. Each room is pai
    - The basin in 408 leaks: water in 506 to 510 below.
    - Heat was lost or a room is open to space: ice at the bow lens, the far stern and the escape pods.
 
-The causes are proposed. `python3 tools/paint_rooms.py` paints them. You can paint over any file in `art/rooms/`; the script won't overwrite it unless told to.
+The causes are proposed. `python3 tools/paint_rooms.py` paints them. You can paint over any file in `art/rooms_hi/`; the script won't overwrite it unless told to.
 
 ## Draft steps (proposed)
 

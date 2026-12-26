@@ -2,18 +2,19 @@ class_name ShipLinks
 extends Node2D
 ## Doors, lifts and the passages that run through solid hull. Placeholder art.
 
+const SHAFT := preload("res://art/hi/shaft.png")
 var ship: Ship
 
+func _ready() -> void:
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+
 func _draw() -> void:
-	var dark := Color("07090c")
-	var steel := Color("5d6877")
 	for l in ship.links:
 		match l.kind:
 			"door":
 				var a := Ship.rect_of(ship.rooms[int(l.a)])
 				var b := Ship.rect_of(ship.rooms[int(l.b)])
-				draw_rect(Rect2(a.end.x - 6, l.y - 72, b.position.x - a.end.x + 12, 72), steel)
-				draw_rect(Rect2(a.end.x - 6, l.y - 68, b.position.x - a.end.x + 12, 66), dark)
+				_doorway(a.end.x - 6, l.y - 72, b.position.x - a.end.x + 12)
 			"lift":
 				var a := Ship.rect_of(ship.rooms[int(l.a)])
 				_shaft(l.x, a.end.y - 100, ship.rooms[int(l.b)].levels[0])
@@ -28,6 +29,17 @@ func _draw() -> void:
 				_bore(Rect2(l.x - 28, top - 76, pod.position.x - l.x + 34, 76))
 				_shaft(l.x, top - 70, roof + 176)
 
+func _doorway(x: float, y: float, w: float) -> void:
+	draw_rect(Rect2(x - 2, y - 4, w + 4, 76), Color("2b313b"))
+	draw_rect(Rect2(x - 2, y - 4, w + 4, 1), Color("9aa7b8"))
+	for side in [x - 2, x + w - 1]:
+		draw_rect(Rect2(side, y - 4, 3, 76), Color("596473"))
+		draw_rect(Rect2(side, y - 4, .75, 76), Color("a4b1c1"))
+	draw_rect(Rect2(x + 1, y + 1, w - 2, 69), Color("0a0c11"))
+	for k in 8: draw_rect(Rect2(x + 1, y + 1 + k * 2, w - 2, 2), Color(.35, .42, .52, .30 - k * .036))
+	draw_rect(Rect2(x + 1, y + 70, w - 2, 2), Color("8a7424"))
+	draw_rect(Rect2(x + w / 2 - 2.5, y - 2.5, 5, 2), Color("58e07a"))
+
 func _bore(q: Rect2) -> void:
 	draw_rect(q, Color("5d6877"))
 	draw_rect(q.grow(-3), Color("1b1f27"))
@@ -36,9 +48,9 @@ func _bore(q: Rect2) -> void:
 	draw_rect(Rect2(q.position.x, q.end.y - 8, q.size.x, 3), Color("66717f"))
 
 func _shaft(x: float, top: float, bottom: float) -> void:
-	draw_rect(Rect2(x - 24, top, 48, bottom - top), Color(.03, .035, .05, .6))
-	draw_rect(Rect2(x - 24, top, 3, bottom - top), Color("5d6877"))
-	draw_rect(Rect2(x + 21, top, 3, bottom - top), Color("5d6877"))
-	for y in range(int(top) + 8, int(bottom) - 4, 16):
-		draw_rect(Rect2(x - 1, y, 2, 8), Color("39414d"))
-	draw_rect(Rect2(x - 21, bottom - 5, 42, 5), Color("c9a227"))
+	draw_set_transform(Vector2(x - 24, top), 0, Vector2(.25, .25))
+	draw_texture_rect(SHAFT, Rect2(0, 0, 192, (bottom - top) * 4), true)
+	draw_set_transform(Vector2.ZERO)
+	draw_rect(Rect2(x - 20, bottom - 6, 40, 6), Color("2a2f38"))
+	draw_rect(Rect2(x - 20, bottom - 6, 40, 1.5), Color("e0b93a"))
+	for k in 5: draw_rect(Rect2(x - 18 + k * 8, bottom - 4, 4, 3), Color("c9a227"))

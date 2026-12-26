@@ -53,18 +53,19 @@ func _process(_d: float) -> void:
 
 func _build_hull() -> void:
 	var src := TileSetAtlasSource.new()
-	src.texture = load("res://art/hull.png")
-	src.texture_region_size = Vector2i(8, 8)
+	src.texture = load("res://art/hi/hull.png")
+	src.texture_region_size = Vector2i(32, 32)
 	for y in 8:
 		for x in 8:
 			src.create_tile(Vector2i(x, y))
 	for x in 16:
 		src.create_tile(Vector2i(x, 8))
 	var ts := TileSet.new()
-	ts.tile_size = Vector2i(8, 8)
+	ts.tile_size = Vector2i(32, 32)
 	ts.add_source(src, 0)
 	var layer := TileMapLayer.new()
 	layer.name = "Hull"
+	layer.scale = Vector2(.25, .25)   # hull art has 4 pixels per game unit
 	layer.tile_set = ts
 	add_child(layer)
 	var solid := {}
@@ -78,6 +79,11 @@ func _build_hull() -> void:
 		if not solid.has(c + Vector2i.DOWN): edge |= 4
 		if not solid.has(c + Vector2i.LEFT): edge |= 8
 		layer.set_cell(c, 0, Vector2i(edge, 8) if edge else Vector2i(posmod(c.x, 8), posmod(c.y, 8)))
+
+## Swap hi-res pictures in for rooms near the camera, and out again.
+func look_from(centre: Vector2, seen: Vector2, zoom: float) -> void:
+	var area := Rect2(centre - seen / 2.0, seen).grow(120)
+	for id in nodes: nodes[id].set_close(zoom > 1.0 and area.intersects(rect_of(rooms[id])))
 
 static func rect_of(r: Dictionary) -> Rect2:
 	return Rect2(r.rect[0], r.rect[1], r.rect[2], r.rect[3])

@@ -12,6 +12,7 @@ Deep Space Repair Vessel Asclepius.47. One survivor wakes up in cryo, in a wheel
 | Shift | Go faster |
 | Scroll, drag | Zoom, look around |
 | M | Whole ship |
+| P | Scaling pixel on / off |
 | G | Go to a room number |
 | Space | Back to her |
 
@@ -24,8 +25,11 @@ Deep Space Repair Vessel Asclepius.47. One survivor wakes up in cryo, in a wheel
 - `art/4k_ship.jpg`: the master drawing. The hull and all 96 rooms are traced from it.
 - `data/ship.json`: the traced shape. Made by `tools/trace_ship.py`; don't edit by hand.
 - `data/rooms.json`: names, crew, purpose. **Edit this one.** `"source": "proposed"` means nobody has decided it yet.
-- `art/rooms/`: one picture per room. Paint over any of them in Photoshop.
+- `art/rooms_hi/`: one hi-res picture per room, 4 pixels per game unit. Paint over any of them in Photoshop, then run `python3 tools/paint_rooms.py` to refresh the small copies in `art/rooms/`.
+- `art/hi/`: her, the hull, the reactor machinery, and the 2016 tree, coolant pipe and command pod.
+- `shaders/lens.gdshader` and `scripts/lens.gd`: the scaling pixel.
+- `tools/light.py`: the painter. Shapes have height and material, and get lit for real.
 - `docs/DESIGN.md`: what the 2016 files say, and the draft repair steps.
-- `docs/ship_map.png`: the whole ship at game size.
+- `docs/ship_map.webp`: the whole ship at game size.
 
 Check the ship after a change: `godot --headless --script tests/test_ship.gd`

@@ -3,6 +3,8 @@ extends Node2D
 ## Placeholder hero in her chair. She can roll through doors and ride lifts, nothing else yet.
 
 const SPEED := 190.0
+const BODY := preload("res://art/hi/hero_body.png")
+const WHEEL := preload("res://art/hi/hero_wheel.png")
 var ship: Ship
 var room := 102
 var level := 0.0
@@ -32,7 +34,6 @@ func limits() -> Vector2:
 func roll(dx: float) -> void:
 	if riding or dx == 0.0: return
 	facing = 1 if dx > 0 else -1
-	queue_redraw()
 	var s := limits()
 	var x := position.x + dx
 	if x < s.x or x > s.y:
@@ -46,6 +47,7 @@ func roll(dx: float) -> void:
 			s = limits()
 			x = s.x if facing > 0 else s.y
 	position = Vector2(clampf(x, s.x, s.y), level)
+	queue_redraw()
 
 ## Room on the other side of a door or passage at this level, or -1.
 func through(dir: int) -> int:
@@ -102,5 +104,8 @@ func _process(delta: float) -> void:
 	elif Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN): ride(1)
 
 func _draw() -> void:
-	draw_set_transform(Vector2.ZERO, 0, Vector2(facing, 1))
-	draw_texture(preload("res://art/hero_chair.png"), Vector2(-16, -36))
+	# art has 4 pixels per game unit; her wheel turns with the ground she covers
+	draw_set_transform(Vector2(facing, -10), position.x / 9.8, Vector2(.25 * facing, .25))
+	draw_texture(WHEEL, Vector2(-84, -120))
+	draw_set_transform(Vector2(0, 0), 0, Vector2(.25 * facing, .25))
+	draw_texture(BODY, Vector2(-80, -160))

@@ -8,6 +8,7 @@ var follow := true
 var shown := -1
 var panel: RichTextLabel
 var jump: LineEdit
+var lens: Lens
 var status: Label
 var prompt: Label
 var said_for := 0.0
@@ -17,8 +18,18 @@ func _ready() -> void:
 	player.place(102)
 	cam.zoom = Vector2(2, 2)
 	cam.position = player.position + Vector2(0, -70)
+	var over := CanvasLayer.new()   # the scaling pixel sits over the world, under the text
+	add_child(over)
+	lens = Lens.new()
+	lens.cam = cam
+	over.add_child(lens)
 	var ui := CanvasLayer.new()
+	ui.layer = 2
 	add_child(ui)
+	var tags := RoomTags.new()
+	tags.ship = ship
+	tags.cam = cam
+	ui.add_child(tags)
 	panel = RichTextLabel.new()
 	panel.bbcode_enabled = true
 	panel.fit_content = true
@@ -44,7 +55,7 @@ func _ready() -> void:
 		prompt.text = text
 		said_for = 3.0)
 	var help := Label.new()
-	help.text = "A/D roll   W/S lift   E use   Shift fast   Scroll zoom   Drag look around   Space back to her   M whole ship   G go to room"
+	help.text = "A/D roll   W/S lift   E use   Shift fast   Scroll zoom   Drag look around   Space back to her   P pixels on/off   M whole ship   G go to room"
 	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	help.add_theme_stylebox_override("normal", box)
 	help.offset_left = 16
@@ -74,13 +85,14 @@ func _go(text: String) -> void:
 		jump.placeholder_text = "No room %s" % text
 
 func _process(d: float) -> void:
+	ship.look_from(cam.get_screen_center_position(), get_viewport_rect().size / cam.zoom.x, cam.zoom.x)
 	status.text = ship.reactor.status()
 	status.visible = player.room in [414, 316, 420] or ship.reactor.running or ship.reactor.venting > 0.0
 	said_for -= d
 	var here := {} if player.riding else ship.reactor.near(player.room, player.position)
 	if said_for <= 0.0 and here: prompt.text = "E   " + ship.reactor.label(here.act)
 	prompt.visible = said_for > 0.0 or not here.is_empty()
-	if follow: cam.position = cam.position.lerp(player.position + Vector2(0, -70), .2)
+	if follow: cam.position = cam.position.lerp(player.position + Vector2(0, -140.0 / cam.zoom.x), .2)
 	var id := player.room if follow else ship.room_at(get_global_mouse_position())
 	if id != -1 and id != shown: _show(id)
 
@@ -115,9 +127,10 @@ func _unhandled_input(e: InputEvent) -> void:
 				cam.position = Vector2(h[0] + h[2] / 2.0, h[1] + h[3] / 2.0)
 				var v := get_viewport_rect().size
 				cam.zoom = Vector2.ONE * minf(v.x / h[2], v.y / h[3]) * .95
+			KEY_P: lens.visible = not lens.visible
 			KEY_G:
 				jump.grab_focus()
 				get_viewport().set_input_as_handled()
 
 func _zoom(f: float) -> void:
-	cam.zoom = (cam.zoom * f).clamp(Vector2(.1, .1), Vector2(6, 6))
+	cam.zoom = (cam.zoom * f).clamp(Vector2(.12, .12), Vector2(8, 8))

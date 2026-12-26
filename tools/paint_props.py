@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Hi-res everything that is not a room wall: her, the hull, lift shafts, consoles, the reactor hall,
+and Erik's own 2016 paintings (tree, coolant loop, command pod) at full size.
+
+    python3 tools/paint_props.py [folder with the 2016 files]     # without the folder the paintings are left alone
+"""
+import json, math, sys, pathlib
+import cv2, numpy as np
+from PIL import Image
+import scenes
+from light import Scene
+from paint_rooms import Hi, S, SYS, LAMPS
+from layouts import *
+OUT = ROOT / "art/hi"; OUT.mkdir(exist_ok=True)
+def save(im, name): im = Image.fromarray(im) if isinstance(im, np.ndarray) else im; im.save(OUT / f"{name}.png")
+def white(s, w, h, p=2.6): s.lamp(w * .35, -h * .25, 60, (255, 246, 230), p, max(w, h) * 3 + 120); s.lamp(w * 1.1, h * .4, 70, (130, 160, 220), p * .35, max(w, h) * 3 + 120)
+# her
+for part in ("body", "wheel"):
+    s = Scene(48, 48, S, 5); scenes.her(s, 20, 40, part=part, z=2); white(s, 48, 48, 2.9); save(s.render((.16, .16, .2), alpha=True, colors=72), f"hero_{part}")
+# hull: a 64x64 plate pattern that repeats, then 16 edge tiles (bit 1 up, 2 right, 4 down, 8 left)
+s = Scene(128, 72, S, 7); s.box(0, 0, 128, 72, (40, 46, 56), z=0, t=.1)
+for ox in (0, 64):
+    for x, y, a, b, k in ((0, 0, 40, 24, 1), (40, 0, 24, 40, .86), (0, 24, 24, 40, .92), (24, 24, 16, 16, 1.2), (24, 40, 40, 24, 1.04)):
+        s.box(ox + x + .4, y + .4, a - .8, b - .8, tuple(int(v * k) for v in (74, 84, 100)), r=1, z=0, t=2, bev=1.1, tex="metal", gloss=.5); s.bolts([(ox + x + u, y + v) for u in (4, a - 4) for v in (4, b - 4)], .9)
+        if a > 30: s.groove((ox + x + 10, y + b / 2), (ox + x + a - 10, y + b / 2), .5, .8)
+s.box(0, 64, 128, 8, (62, 70, 84), z=0, t=1, tex="metal")
+for i in range(16):
+    x = i * 8; e = dict(z=1, t=2.6, bev=1.2, tex="metal", gloss=.8); c = (128, 142, 162)
+    if i & 4: s.box(x, 69.6, 8, 2.4, (70, 80, 96), **e)
+    if i & 2: s.box(x + 5.6, 64, 2.4, 8, c, **e)
+    if i & 8: s.box(x, 64, 2.4, 8, c, **e)
+    if i & 1: s.box(x, 64, 8, 2.8, (160, 176, 198), **e)
+s.lights.append((40, -400, 900, np.array((.9, 1, 1.15), np.float32) * .42, 4000)); im = s.render((.05, .055, .075), colors=48); im[:64 * S, 64 * S:] = im[:64 * S, :64 * S]; save(im, "hull")
+# lift shaft, repeats every 32
+s = Scene(48, 96, S, 3); s.box(0, 0, 48, 96, (34, 38, 46), z=0, t=.1, tex="metal")
+for y in range(0, 96, 32): s.box(4, y + 13, 40, 5, (70, 78, 90), z=0, t=2, bev=1, tex="metal", gloss=.6); s.tube([(6, y), (42, y + 14)], 1.6, (58, 64, 74), z=0); s.tube([(6, y + 32), (42, y + 18)], 1.6, (58, 64, 74), z=0); s.box(22.5, y + 2, 3, 9, (201, 162, 39), z=1, t=1)
+for x in (0, 43): s.box(x, 0, 5, 96, (120, 132, 148), z=1, t=4, bev=1.6, tex="metal", gloss=.8)
+s.lights.append((24, -300, 500, np.array((1, 1, 1), np.float32) * .6, 2600)); im = s.render((.13, .14, .17), colors=40)[32 * S:64 * S]; a = np.full((*im.shape[:2], 1), 205, np.uint8); a[:, :5 * S] = 255; a[:, 43 * S:] = 255; save(np.dstack([im, a]), "shaft")
+# console
+s = Scene(34, 40, S, 8); s.box(13, 20, 8, 19, (74, 82, 94), z=0, t=5, prof="round", tex="metal", gloss=.6); s.box(8, 36, 18, 4, (60, 66, 76), r=1, z=2, t=3); s.poly([(2, 4), (32, 4), (30, 23), (4, 23)], (112, 122, 136), z=3, t=5, bev=2, tex="metal", gloss=.6); s.poly([(5, 7), (29, 7), (27.6, 17), (6.4, 17)], (12, 18, 24), z=8, t=-2, bev=.6, gloss=1)
+for k in range(5): s.box(8 + k * 4, 19, 2.6, 2, [(190, 50, 36), (201, 162, 39), (120, 132, 148)][k % 3], z=8, t=1)
+white(s, 34, 40, .9); save(s.render((.14, .14, .18), alpha=True, colors=40), "console")
+# reactor hall: the wall, then the machinery in front of the plasma
+hist = history(json.load(open(ROOT / "data/ship.json"))); W, H = 648, 536
+r = Hi(414, W, H, "plant", False, [h for h in hist[414] if h[0] == "burn"][:0], SYS["power"]); r.stain(560, 520, 120, 40, amt=.6); r.stain(60, 40, 90, 60, amt=.5); im = r.render(r.tint); (ROOT / "art/rooms_hi").mkdir(exist_ok=True); Image.fromarray(im).quantize(96, dither=0).save(ROOT / "art/rooms_hi/414.png"); Image.fromarray(im).resize((W, H), Image.BOX).save(ROOT / "art/rooms/414.png")
+s = Scene(W, H, S, 14); c = 205; A, B_, D = (96, 106, 120), (126, 138, 154), (62, 70, 82); m = dict(tex="metal", gloss=.65)
+for side in (-1, 1): x = c + side * 68 - 8; s.box(x, 20, 16, H - 40, A, z=2, t=8, bev=3, **m); s.bolts([(x + 8, y) for y in range(42, H - 40, 24)], 1.8); s.groove((x + 3, 30), (x + 3, H - 60), .5); s.groove((x + 13, 30), (x + 13, H - 60), .5)
+for i in range(5): s.box(c - 80 + i * 34, 0, 14, 14, D, z=4, t=8, prof="round", **m)
+s.box(c - 64, 36, 128, 18, D, r=2, z=6, t=6, **m); s.box(c - 92, 9, 184, 31, A, r=3, z=8, t=9, bev=4, **m); s.bolts([(c - 84 + k * 14, 34) for k in range(13)], 1.6); s.box(c - 40, 15, 80, 10, (201, 162, 39), z=17, t=.4, wear=1.4)
+s.box(c - 70, H - 63, 140, 20, D, r=2, z=6, t=6, **m); s.box(c - 98, H - 47, 196, 40, A, r=3, z=8, t=10, bev=5, **m); s.bolts([(c - 88 + k * 16, H - 40) for k in range(12)], 1.6)
+for i in range(12): x = c - 94 + i * 16; s.poly([(x, H - 18), (x + 8, H - 18), (x + 3, H - 10), (x - 5, H - 10)], (201, 162, 39) if i % 2 == 0 else (24, 24, 26), z=18, t=.3, wear=1.2)
+for y in (112, 246, 392):
+    s.box(c - 86, y, 172, 26, A, r=3, z=10, t=9, bev=4, **m); s.box(c - 78, y + 7, 156, 11, (18, 20, 24), z=19, t=-2, bev=.8); s.bolts([(c + k, y + q) for k in (-82, 82) for q in (5, 21)], 1.6); s.box(c - 52, y - 8, 12, 9, D, z=9, t=6, prof="round", **m); s.box(c + 40, y + 25, 12, 9, D, z=9, t=6, prof="round", **m)
+for i, x in enumerate((536, 574, 611)):                                    # three coolant tanks
+    s.tube([(x, 300), (x, 356)], 14, (64, 84, 190), z=2); s.box(x - 17.5, 36, 35, 274, (112, 124, 140), r=9, z=3, t=15, prof="round", tex="paint", gloss=.7, wear=.9); s.box(x - 12, 24, 24, 16, D, r=2, z=8, t=8, prof="round", **m); s.box(x - 11, 304, 22, 16, D, r=2, z=8, t=8, prof="round", **m)
+    for y in (58, 176, 292): s.box(x - 18.4, y, 36.8, 6, B_, z=12, t=7, prof="round", **m)
+    s.box(x - 6, 68, 12, 100, D, r=2, z=17, t=2, **m); s.box(x - 6, 186, 12, 98, D, r=2, z=17, t=2, **m); s.box(x - 4, 70, 8, 212, (12, 16, 22), r=2, z=18, t=-1, bev=.6, gloss=1); s.box(x + 8, 196, 7, 9, (226, 222, 200), z=17, t=.2, wear=1.4)
+s.tube([(265, 198), (521, 198)], 15, (120, 40, 30), z=2, tex="paint", wear=1.2)          # hot return pipe
+for x in (278, 360, 440, 512): s.box(x, 186, 13, 24, A, z=8, t=7, prof="round", **m); s.bolts([(x + 6.5, 190), (x + 6.5, 206)], 1.2)
+for x in (320, 400, 480): s.box(x, 160, 5, 30, D, z=1, t=3, **m)
+s.tube([(292, 500), (400, 500)], 20, (74, 86, 200), z=6, tex="paint", wear=1); s.box(300, 487, 10, 26, A, z=12, t=8, prof="round", **m); s.box(352, 487, 10, 26, A, z=12, t=8, prof="round", **m); s.box(396, 518, 40, 12, D, z=4, t=6, **m)
+s.cable(352, 8, 318, 174, 26, 3, (24, 24, 28), z=14)
+s.lamp(330, 10, 120, (255, 232, 200), 2.6, 640); s.lamp(620, 60, 110, (190, 210, 255), 1.6, 460); s.lamp(20, 200, 110, (190, 200, 230), 1.3, 460); s.lamp(400, 520, 100, (255, 210, 160), 1.1, 380); save(Image.fromarray(s.render((.08, .085, .105), alpha=True, colors=80)), "reactor_machine")
+s = Scene(40, 40, S, 2); s.disc(20, 20, 18, B_, z=0, t=5, bev=2, **m); s.bolts([(20 + 16 * math.cos(a), 20 + 16 * math.sin(a)) for a in np.linspace(0, 6.28, 9)[:-1]], 1); s.disc(20, 20, 13.4, (22, 24, 30), z=5, t=-3, bev=1); white(s, 40, 40, .7); save(s.render((.12, .12, .15), alpha=True, colors=40), "pump_case")
+s = Scene(40, 40, S, 2); [s.poly([(20 + 2.4 * math.cos(a - 1.2), 20 + 2.4 * math.sin(a - 1.2)), (20 + 12.4 * math.cos(a - .1), 20 + 12.4 * math.sin(a - .1)), (20 + 12.4 * math.cos(a + .42), 20 + 12.4 * math.sin(a + .42)), (20 + 2.4 * math.cos(a + 1.2), 20 + 2.4 * math.sin(a + 1.2))], (170, 184, 204), z=1, t=2, bev=1.6, **m) for a in np.linspace(0, 6.283, 6)[:-1]]; s.disc(20, 20, 4, (201, 162, 39), z=3, t=3, prof="round"); s.lights.append((20, 20, 60, np.ones(3, np.float32) * .5, 200)); save(s.render((.15, .15, .18), alpha=True, colors=32), "pump_blades")
+# Erik's paintings at full size
+if len(sys.argv) > 1:
+    from psd_tools import PSDImage
+    src = pathlib.Path(sys.argv[1])
+    def layers(f, names):
+        p = PSDImage.open(f); cv = Image.new("RGBA", p.size, (0, 0, 0, 0))
+        for l in p:
+            if l.name in names: i = np.array(l.topil().convert("RGBA")).astype(float); i[..., 3] *= l.opacity / 255; t = Image.new("RGBA", p.size, (0, 0, 0, 0)); t.paste(Image.fromarray(i.astype(np.uint8)), l.bbox[:2]); cv.alpha_composite(t)
+        return cv
+    t = layers(src / "tree_room.psd", ("Layer 7", "Layer 6", "Layer 3", "Layer 4", "Layer 5")); t.paste((0, 0, 0, 0), (0, 0, 4000, 1060)); t.paste((0, 0, 0, 0), (0, 0, 1600, 3000)); t = t.crop(t.getchannel("A").point(lambda v: 255 if v > 110 else 0).getbbox()); old = Image.open(ROOT / "art/tree.png").size; save(t.resize((old[0] * 3, old[1] * 3), Image.LANCZOS), "tree"); print("tree", t.size, old)
+    t = layers(src / "engine.psd", ("Pipes blue", "blue pipe knuckles")); t = t.crop(t.getbbox()); old = Image.open(ROOT / "art/coolant_loop.png"); a = np.array(old.resize((old.width * 4, old.height * 4), Image.BICUBIC).getchannel("A")); big = t.resize((old.width * 4, old.height * 4), Image.LANCZOS)
+    bg = Image.fromarray(np.dstack([np.full(a.shape, v, np.uint8) for v in (150, 176, 208)] + [np.where(a > 127, 255, 0).astype(np.uint8)])); bg.alpha_composite(big); save(bg, "coolant_loop"); print("loop", t.size, old.size)
+    ship = Image.open(ROOT / "art/4k_ship.jpg").convert("RGB"); save(ship.crop((4703, 761, 4989, 976)).resize((424 * 3, 320 * 3), Image.LANCZOS), "pod")

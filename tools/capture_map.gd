@@ -1,5 +1,5 @@
 extends SceneTree
-## godot --script tools/capture_map.gd   -> docs/ship_map.png (whole ship, 1:1 pixels)
+## godot --script tools/capture_map.gd   -> docs/ship_map.webp (whole ship, one pixel per game unit, no lens)
 
 func _initialize() -> void:
 	var ship := Ship.new()
@@ -23,5 +23,6 @@ func _initialize() -> void:
 			i.convert(Image.FORMAT_RGBA8)
 			out.blit_rect(i, Rect2i(0, 0, 2048, 2048), Vector2i(x, y))
 	out.save_png("res://docs/ship_map.png")
+	out.save_webp("res://docs/ship_map.webp", true, .9)
 	print("saved ", out.get_size())
 	quit()

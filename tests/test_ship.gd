@@ -14,10 +14,19 @@ func _initialize() -> void:
 		if not ship.info.has("%03d" % id): bad += 1; printerr("no notes for ", id)
 	var pictures := {}
 	for id in ship.rooms:                       # no two rooms may share a picture
-		if id in [9, 414]: continue             # these two have their own art
+		if id == 9: continue                    # the painted command pod
 		var h := FileAccess.get_md5("res://art/rooms/%03d.png" % id)
 		if h == "" or pictures.has(h): bad += 1; printerr("missing or repeated picture: ", id)
 		pictures[h] = id
+		if not ResourceLoader.exists("res://art/rooms_hi/%03d.png" % id): bad += 1; printerr("no hi-res picture: ", id)
+	await process_frame
+	if main.lens.size.x < 100.0: bad += 1; printerr("the lens does not cover the screen")
+	var last := 9.0
+	for z in [.12, .3, .6, 1.0, 2.0, 4.0, 6.0, 8.0]:   # zooming in must only ever add detail
+		var lv := Lens.level_for(z)
+		if lv > last: bad += 1; printerr("lens gets coarser at zoom ", z)
+		last = lv
+	if Lens.level_for(.12) != 4.0 or Lens.level_for(6.0) != -2.0: bad += 1; printerr("lens range is wrong")
 	var seen := {}
 	var todo := [[102, ship.rooms[102].levels[-1]]]
 	while todo:
