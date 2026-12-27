@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Traces art/4k_ship.jpg (the master drawing) into data/ship.json.
 
-Nothing here is laid out by hand: every white cell in the drawing becomes one room,
-and the black silhouette becomes the hull. Redraw the JPG, run this again, and the
+Every white cell in the drawing becomes one room and the black silhouette becomes the hull.
+The only rooms laid out by hand are the ones Erik added later: see "rooms added since the drawing". Redraw the JPG, run this again, and the
 ship follows. data/rooms.json (names and notes) is never touched by this script.
 
     pip install numpy opencv-python
@@ -84,6 +84,18 @@ for _ in range(20):
             elif oy > -G and ox > 0 and ay < by: b["rect"][1] += G; moved = True
     if not moved: break
 else: sys.exit("rooms still touch after nudging")
+
+# ---- rooms added since the drawing, all inside its outline ---------------------
+def added(id, shape, x, y, w, h, levels):
+    rooms.append(dict(id=id, deck=id // 100, frame=id % 100, shape=shape, src=[round(x / S), round(y / S), round(w / S), round(h / S)], rect=[x, y, w, h], floors=levels))
+a, b = (next(r for r in rooms if r["id"] == i) for i in (407, 408))       # 407 + 408 = one mess hall, taller than its neighbours
+x, floor_y = b["rect"][0], a["rect"][1] + a["rect"][3]; rooms.remove(a); rooms.remove(b)
+added(407, "rect", x, floor_y - 216, a["rect"][0] + a["rect"][2] - x, 216, [floor_y])
+CMD = snap(890)                                                             # the floor of the command pod; the tower rooms line up with it
+added(11, "rect", 6656, CMD - 176, 384, 176, [CMD])                         # captain's quarters, between the pod and the neck
+added(12, "stack", 6344, CMD - 176, 288, 176 * 5, [CMD + 176 * k for k in range(5)])   # science deck: five floors, the whole neck
+added(13, "rect", 5888, CMD - 176, 440, 176, [CMD])                         # captain's mess, aft of the neck
+rooms.sort(key=lambda r: r["id"])
 R = {r["id"]: r for r in rooms}
 
 # ---- hull --------------------------------------------------------------------
@@ -110,7 +122,7 @@ xs = np.flatnonzero(hull.any(0)); ys = np.flatnonzero(hull.any(1))
 
 # ---- where you can stand, and how you get between rooms ------------------------
 floor = lambda r: r["rect"][1] + r["rect"][3]
-for r in rooms: r["levels"] = [floor(r)] if r["shape"] == "rect" else []
+for r in rooms: r["levels"] = r.pop("floors", None) or ([floor(r)] if r["shape"] == "rect" else [])
 dome = next(r for r in rooms if r["shape"] == "dome"); wedge = next(r for r in rooms if r["shape"] == "wedge")
 pod = next(r for r in rooms if r["shape"] == "pod"); hall = next(r for r in rooms if r["shape"] == "rect" and r["rect"][3] > 400)
 pod["levels"] = [snap(890)]; dome["levels"] = [floor(dome)]; hall["levels"] = [floor(hall)]
@@ -154,13 +166,12 @@ for a, b, x in rest:
     if root(a) != root(b): lift(a, b, x)
 # passages that run through solid hull in the drawing
 def near(x, y): return next(r["id"] for r in rooms if r["src"][0] <= x < r["src"][0]+r["src"][2] and r["src"][1] <= y < r["src"][1]+r["src"][3])
-neck = (near(1300, 1700), near(1700, 1700)); tower = near(4300, 1440)
+neck = (near(1300, 1700), near(1700, 1700))
 links.append(dict(kind="tunnel", a=neck[0], b=neck[1], x=R[neck[0]]["rect"][0] + 320, y=floor(R[neck[0]]))); par[root(neck[0])] = root(neck[1])
-links.append(dict(kind="tower", a=pod["id"], b=tower, x=snap(4322), y=pod["levels"][0])); par[root(pod["id"])] = root(tower)
 for r in rooms:                              # tall rooms get a ramp/lift between their own levels
     r["levels"] = sorted(set(r["levels"]))
     x0, _, w0, _ = r["rect"]
-    x = x0 + w0 - 96 if r is dome else x0 + 72
+    x = x0 + w0 - 96 if r is dome else x0 + w0 // 2 if r["shape"] == "stack" else x0 + 72
     for t, b in zip(r["levels"], r["levels"][1:]): links.append(dict(kind="inner", a=r["id"], b=r["id"], x=x, y0=t, y1=b))
 groups = {root(i) for i in par}
 

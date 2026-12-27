@@ -23,7 +23,7 @@ Deep Space Repair Vessel Asclepius.47. One survivor wakes up in cryo, in a wheel
 
 ## Files
 
-- `art/4k_ship.jpg`: the master drawing. The hull and all 96 rooms are traced from it.
+- `art/4k_ship.jpg`: the master drawing. The hull and rooms are traced from it. Rooms added later (011, 012, 013, the big 407) are listed near the top of `tools/trace_ship.py`.
 - `data/ship.json`: the traced shape. Made by `tools/trace_ship.py`; don't edit by hand.
 - `data/rooms.json`: names, crew, purpose. **Edit this one.** `"source": "proposed"` means nobody has decided it yet.
 - `art/rooms_hi/`: one hi-res picture per room, 4 pixels per game unit. Paint over any of them in Photoshop, then run `python3 tools/paint_rooms.py` to refresh the small copies in `art/rooms/`.
@@ -31,6 +31,7 @@ Deep Space Repair Vessel Asclepius.47. One survivor wakes up in cryo, in a wheel
 - `shaders/lens.gdshader` and `scripts/lens.gd`: the scaling pixel.
 - `tools/dress.py`: pipes, wires, ribs and greeblies on the walls.
 - `data/layout.json`: where wheels and ladders hang. Made by `tools/paint_rooms.py`.
+- `tools/big_rooms.py`: the hand-set mess hall, captain's rooms and science deck.
 - `tools/light.py`: the painter. Shapes have height and material, and get lit for real.
 - `docs/DESIGN.md`: what the 2016 files say, and the draft repair steps.
 - `docs/ship_map.webp`: the whole ship at game size.

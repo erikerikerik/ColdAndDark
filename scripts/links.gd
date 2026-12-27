@@ -23,12 +23,6 @@ func _draw() -> void:
 			"tunnel":
 				var b := Ship.rect_of(ship.rooms[int(l.b)])
 				_bore(Rect2(minf(l.x, b.end.x) - 4, l.y - 76, absf(b.position.x - l.x) + 8, 76))
-			"tower":
-				var top: float = l.y
-				var roof: float = Ship.rect_of(ship.rooms[int(l.b)]).position.y
-				var pod := Ship.rect_of(ship.rooms[int(l.a)])
-				_bore(Rect2(l.x - 28, top - 76, pod.position.x - l.x + 34, 76))
-				_shaft(l.x, top - 70, roof + 176)
 
 func _doorway(x: float, y: float, w: float) -> void:
 	draw_rect(Rect2(x - 2, y - 4, w + 4, 76), Color("2b313b"))

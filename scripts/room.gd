@@ -77,7 +77,7 @@ func _draw() -> void:
 	if r.shape == "dome": _glass(q)
 	if r.shape != "pod":
 		for y in r.levels:
-			if y < q.end.y - 8: _walkway(y)
+			if y < q.end.y - 8 and r.shape != "stack": _walkway(y)     # the science deck has real floors, painted in
 		var o := Ship.outline(r)
 		o.append(o[0])
 		draw_polyline(o, Color("0a0c10"), 3.0)

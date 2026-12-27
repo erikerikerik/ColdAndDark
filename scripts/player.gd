@@ -73,7 +73,7 @@ func roll(dx: float) -> void:
 ## Room on the other side of a door or passage at this level, or -1.
 func through(dir: int) -> int:
 	for l in ship.links:
-		if l.kind in ["lift", "inner", "tower"]: continue
+		if l.kind in ["lift", "inner"]: continue
 		var a := int(l.a)
 		var b := int(l.b)
 		if a != room and b != room: continue
@@ -93,9 +93,6 @@ func lift(dir: int) -> Array:
 		elif l.kind == "lift" and absf(l.x - position.x) < 28:
 			if dir > 0 and int(l.a) == room and level == ship.rooms[room].levels[-1]: return [int(l.b), ship.rooms[int(l.b)].levels[0], l.x]
 			if dir < 0 and int(l.b) == room and level == ship.rooms[room].levels[0]: return [int(l.a), ship.rooms[int(l.a)].levels[-1], l.x]
-		elif l.kind == "tower":
-			if dir < 0 and int(l.b) == room and absf(l.x - position.x) < 28: return [int(l.a), l.y, l.x]
-			if dir > 0 and int(l.a) == room and position.x < limits().x + 40: return [int(l.b), ship.rooms[int(l.b)].levels[-1], l.x]
 	return []
 
 ## The hatch she could go through in this direction, or {}.
@@ -119,12 +116,10 @@ func ride(dir: int) -> void:
 		return
 	riding = true
 	var t := create_tween()
-	t.tween_property(self, "position:x", to[2], 1.2 if ship.rooms[room].shape == "pod" else .1)
+	t.tween_property(self, "position:x", to[2], .1)
 	t.tween_property(self, "position:y", to[1], absf(to[1] - level) / 260.0)
 	room = to[0]
 	level = to[1]
-	if ship.rooms[room].shape == "pod":
-		t.tween_property(self, "position:x", limits().x, 1.2)
 	t.tween_callback(func(): riding = false)
 
 func climb(h: Dictionary) -> void:

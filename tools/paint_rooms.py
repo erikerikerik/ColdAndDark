@@ -11,7 +11,7 @@ import json, math, sys
 from multiprocessing import Pool
 import cv2, numpy as np
 from PIL import Image
-import scenes
+import scenes, big_rooms
 from light import Scene
 from layouts import *
 from dress import dress
@@ -24,6 +24,9 @@ SYS = dict(power=(255, 220, 0), engines=(230, 40, 20), nav=(70, 110, 255), life=
 
 FLIP = {105, 110, 113, 203, 205, 211, 213, 302, 306, 311, 313, 318, 321, 323, 404, 406, 409, 412, 417, 419, 421, 427, 507, 509, 512, 515, 517, 520, 526, 611, 613, 710, 712, 811, 911}   # furniture on the left, so a deck is not the same picture over and over
 KEEP = {308: (30, 60, 170, 145), 414: (300, 36, 440, 108), 504: (230, 40, 380, 125), 101: (0, 0, 0, 0), 428: (0, 0, 0, 0), 102: (180, 18, 280, 66)}
+
+BY_HAND = {104: scenes.r104, 304: scenes.r304, 518: scenes.r518, 11: big_rooms.r011, 12: big_rooms.r012, 13: big_rooms.r013, 407: big_rooms.r407}
+KEEP.update({12: (8, 18, 98, 66), 407: (548, 18, 640, 66)})
 
 class Pen:
     """Stands in for ImageDraw: the room layouts draw flat shapes, this turns each into a lit solid."""
@@ -173,7 +176,9 @@ def plan(job):
     global S
     i, w, h, lift, hurt, stripe, _, ladder, foot = job; cv2.setNumThreads(1); keep, S = S, 1; scenes.DRY[0] = True
     try:
-        if i in (104, 304, 518): s = getattr(scenes, f"r{i}")(1); num = KEEP.get(i, (8, 18, 98, 66))
+        up = 0
+        if i == 12: up = h - 176; h = foot = 176      # the wheel hangs on the bottom floor, by the lift
+        if i in BY_HAND: s = BY_HAND[i](1); num = KEEP.get(i, (8, 18, 98, 66))
         else: fin, kit, _ = LOOKS[i]; s = Hi(i, w, h, fin, lift, [], stripe); s.kit(kit); s.finish_up(); num = KEEP.get(i) or ((w - 98, 18, w - 8, 66) if i in FLIP else (8, 18, 98, 66))
         full = s.a.astype(np.float32); full[:, :14] = full[:, w - 14:] = 1; full[num[1]:num[3], num[0]:num[2]] += .8
         if lift: full[:, w // 2 - 28:w // 2 + 28] = 3
@@ -190,7 +195,7 @@ def plan(job):
         style = r.choice(["under", "left", "right"]); bw, bh = (32, 58) if style == "under" else (52, 40)
         if i in (101, 428): got["spin"] = dict(x=round(w * .5), y=foot - 50, style="under", lead=0)
         else:
-            _, x, y, _ = best(bw + 4, bh, (foot - 66, foot - 44)); got["spin"] = dict(x=round(x), y=round(y), style=style, lead=r.choice([-7, 0, 7])); full[int(y - 34):, int(x - 28):int(x + 28)] = 3
+            _, x, y, _ = best(bw + 4, bh, (foot - 66, foot - 44)); got["spin"] = dict(x=round(x), y=round(y + up), style=style, lead=r.choice([-7, 0, 7])); full[int(y - 34):, int(x - 28):int(x + 28)] = 3
     if ladder:
         _, x, _, raw = best(18, h - 40, (h / 2, h / 2 + 1), 900)
         if raw < .34: got["ladder"] = round(x)      # no real gap in the furniture, no hatch
@@ -199,7 +204,7 @@ def plan(job):
 def paint(job):
     i, w, h, lift, hurt, stripe, by_hand, *_ = job; cv2.setNumThreads(1); out = ROOT / f"art/rooms_hi/{i:03d}.png"
     if not by_hand:
-        if i in (104, 304, 518): im = getattr(scenes, f"r{i}")(S)
+        if i in BY_HAND: im = BY_HAND[i](S)
         else:
             fin, kit, _ = LOOKS[i]; s = Hi(i, w, h, fin, lift, hurt, stripe); s.kit(kit); s.finish_up()
             for what, lv, side, _ in hurt:
@@ -208,12 +213,12 @@ def paint(job):
                 if what == "flood": s.flood(lv)
                 if what == "frost": s.frost(lv)
             im = s.render(s.tint)
-        Image.fromarray(im).quantize(96, dither=0).save(out)
+        Image.fromarray(im).quantize(256 if i in (11, 12, 13, 407) else 96, dither=0).save(out)
     im = Image.open(out).convert("RGB"); im.resize((w, h), Image.BOX).save(ROOT / f"art/rooms/{i:03d}.png"); return i
 
 if __name__ == "__main__":
     ship = json.load(open(ROOT / "data/ship.json")); notes = json.load(open(ROOT / "data/rooms.json")); hist = history(ship); ask = sys.argv[1:]
-    lifts = {n for l in ship["links"] if l["kind"] in ("lift", "tower") for n in (l["a"], l["b"])}; (ROOT / "art/rooms_hi").mkdir(exist_ok=True); jobs = []
+    lifts = {n for l in ship["links"] if l["kind"] == "lift" for n in (l["a"], l["b"])}; (ROOT / "art/rooms_hi").mkdir(exist_ok=True); jobs = []
     for r in ship["rooms"]:
         i = r["id"]
         if i not in LOOKS: continue

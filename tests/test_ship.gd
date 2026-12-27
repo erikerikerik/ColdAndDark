@@ -9,7 +9,7 @@ func _initialize() -> void:
 	var ship: Ship = main.get_node("Ship")
 	var p: Player = main.get_node("Player")
 	var bad := 0
-	if ship.rooms.size() != 96: bad += 1; printerr("expected 96 rooms, got ", ship.rooms.size())
+	if ship.rooms.size() != 98: bad += 1; printerr("expected 98 rooms, got ", ship.rooms.size())
 	for id in ship.rooms:
 		if not ship.info.has("%03d" % id): bad += 1; printerr("no notes for ", id)
 	var pictures := {}
@@ -42,7 +42,6 @@ func _initialize() -> void:
 		for l in ship.links:
 			for dir in [-1, 1]:
 				p.place(at[0], l.x, at[1])
-				if l.kind == "tower" and at[0] == int(l.a): p.position.x = p.limits().x
 				var s := p.limits()
 				if p.position.x < s.x or p.position.x > s.y: continue
 				var to := p.lift(dir)
@@ -87,7 +86,7 @@ func _backup(ship: Ship, p: Player) -> int:
 		if p.level != w.y or w.x < s.x - 1 or w.x > s.y + 1: bad += 1; printerr("wheel out of reach in ", id)
 		if b.next_to[id].is_empty(): bad += 1; printerr("nothing touches ", id)
 	for l in ship.links:                       # a dead lift must have its wheel on the same floor
-		if l.kind == "lift" or l.kind == "tower":
+		if l.kind == "lift":
 			for id in [int(l.a), int(l.b)]:
 				var landing: float = ship.rooms[id].levels[-1] if id == int(l.a) else ship.rooms[id].levels[0]
 				if b.wheels[id].y != landing: bad += 1; printerr("she could get stuck at the lift in ", id)

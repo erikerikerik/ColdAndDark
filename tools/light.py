@@ -75,7 +75,7 @@ class Scene:
         glow = cv2.resize(s.e, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA)
         for r, k in ((1.2, .5), (5, .45), (16, .35)): out += cv2.resize(cv2.GaussianBlur(glow, (0, 0), r * S / 4), (s.W, s.H)) * k
         for x, y, half, ang, ln, col in s.cones:
-            u = Y - y; v = np.abs(X - x) - half - u * ang; f = np.clip(-v / (3 + u * .12), 0, 1) * np.clip(1 - u / ln, 0, 1) * (u > 0); out += (f * (.7 + .5 * s.n3))[..., None] * col
+            u = Y - y; v = np.abs(X - x) - half - u * ang; f = np.clip(-v / (3 + np.maximum(u, 0) * .12), 0, 1) * np.clip(1 - u / ln, 0, 1) * (u > 0); out += (f * (.7 + .5 * s.n3))[..., None] * col
         out = out * (1 + out / 6) / (1 + out)                      # filmic roll-off
         out = np.clip(out * 1.25, 0, 1) ** (1 / 1.9)
         im = s.cut(out, colors, dither, s.a if alpha else None); return np.dstack([im, s.a.astype(np.uint8) * 255]) if alpha else im

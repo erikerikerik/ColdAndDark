@@ -22,7 +22,10 @@ FIN = dict(
     cargo=((66, 66, 56), (52, 52, 45), (108, 106, 88), (54, 52, 44), (60, 58, 50)))
 
 LOOKS = {}
-for row in '''101|tech|lens|A lens the size of a truck. Nothing else fits
+for row in '''11|home|x|Big bed, desk, a model of the ship. The good safe is locked
+12|tech|x|Five floors: telescope, botany, chemistry, rocks, and a tank nobody labelled
+13|home|x|Dinner for seven, still laid. One chair is on its back
+101|tech|lens|A lens the size of a truck. Nothing else fits
 102|med|empty|Wake-up room. Kept clear for the pods and the med bed
 103|med|pods 5 11101|Five pods for five passengers. One lamp is out
 104|med|surgery|White tile, one operating bed, the med robot's dock
@@ -34,26 +37,26 @@ for row in '''101|tech|lens|A lens the size of a truck. Nothing else fits
 202|med|chillers|Coolant bottles for the cryo bays
 203|plant|breakers 3|Breakers for the cryo bays only
 204|med|shelves|Floor to ceiling drug shelves
-205|med|ward|Three beds with curtains
+205|plant|cells ok|Battery racks, working
 206|garden|planters|Planter boxes along the balcony door
 210|garden|planters2|Climbing frames along the balcony door
 211|hall|lift drum|Cable drum for the tower lift
-212|hall|lift arrows|The way up to the command pod
+212|hall|lift arrows|The way up through the science deck
 213|tech|charts|Paper charts on every wall
 216|tech|antenna|Foot of the big antenna
-302|home|captain|One bed, one desk, a locked safe
+302|home|captain|One bed, one desk, a small safe
 303|home|bunks 2 blue|Two officers, tidy
 304|home|bunks 3 toys|Passengers. One of them brought toys
 305|home|bunks 2 cases|Passengers who never unpacked
 306|garden|potting|Potting bench and grow lights
 308|garden|grove|x
-310|home|mess|Long tables for seventeen
+310|home|pantry|Tins, sacks and jars, floor to ceiling
 311|home|galley|Stoves, hood, hanging pans
 312|home|bunks 2 posters|Flight crew. Posters and a guitar
 313|home|bunks 3 tools|Mechanics. Tools live in the beds
 316|tech|desk window|Control desk with a window into 414
 317|plant|breakers 5|The main switchboard
-318|plant|cells ok|Battery racks, working
+318|med|ward|Three beds with curtains
 319|plant|cells burnt|Battery racks, cooked
 320|plant|fans|Air scrubber fans
 321|plant|valves 5|Coolant splits here, so it is all valves
@@ -66,8 +69,7 @@ for row in '''101|tech|lens|A lens the size of a truck. Nothing else fits
 404|plant|filters|Water filter columns
 405|home|washers|Washers and a line of clothes
 406|plant|boiler|One fat boiler
-407|garden|soil|Soil beds under the tree
-408|garden|basin|The tree drinks here
+407|home|x|Long tables in front of a glass wall, with the tree's roots and water behind it. The roots have broken through one pane. The basin overflows
 409|garden|feed|Nutrient tanks for the roots
 410|cargo|bench|Workbenches, vices, a half-fixed drone
 411|hall|lift signs|Main junction. Signs to everywhere
@@ -300,6 +302,14 @@ class Room:
         for x in (20, 132, 224): s.box(x, 132, 82, 7, (150, 104, 66)); s.box(x + 36, 139, 8, s.F - 139, STEEL); [s.box(x + 6 + k * 24, 126, 8, 6, WHITE) for k in range(3)]; s.box(x + 4, 150, 74, 5, (96, 62, 44))
         for x in (170, 262): s.d.line((x, 12, x, 50), fill=K, width=2); s.d.polygon([(x - 14, 62), (x + 14, 62), (x + 6, 48), (x - 6, 48)], fill=WARN)
         s.box(142, 76, 40, 30, (30, 30, 34)); s.d.line((148, 84, 172, 84), fill=WHITE); s.d.line((148, 92, 166, 92), fill=WHITE)
+    def k_pantry(s):
+        for y in range(34, 130, 24):
+            s.box(130, y + 16, 176, 5, (118, 78, 48))
+            for x in range(134, 298, 11):
+                if s.r.random() < .74: h = s.r.randrange(8, 16); s.d.rectangle((x, y + 16 - h, x + 7, y + 15), fill=s.r.choice([(176, 66, 48), (206, 164, 70), (92, 128, 84), LITE, (150, 104, 66), WHITE])); s.d.rectangle((x, y + 11, x + 7, y + 13), fill=(226, 214, 184))
+        s.box(126, 28, 6, s.F - 28, (96, 62, 40)); s.box(304, 28, 6, s.F - 28, (96, 62, 40))
+        for x in (138, 176, 214, 256): s.d.rounded_rectangle((x, 136, x + 34, s.F), 9, fill=(168, 140, 98), outline=K); s.d.line((x + 8, 139, x + 26, 139), fill=(110, 84, 54), width=3)
+        for x in (24, 46, 72): s.d.line((x, 12, x, 78), fill=K); s.d.ellipse((x - 7, 78, x + 7, 104), fill=(140, 72, 52), outline=K)
     def k_galley(s):
         s.box(188, 118, 116, s.F - 118, LITE); [s.box(194 + k * 37, 128, 32, 26, (40, 40, 46)) for k in range(3)]; [s.d.rectangle((200 + k * 37, 114, 218 + k * 37, 117), fill=RED if k == 1 else K) for k in range(3)]
         s.d.polygon([(204, 70), (290, 70), (276, 40), (218, 40)], fill=STEEL, outline=K); s.box(236, 10, 22, 32, STEEL)
@@ -469,7 +479,8 @@ def history(ship):
         if lv > .08: out[i].append(("burn", lv, (bx > x) - (bx < x) if i != 518 else 0, "Burnt when 518 blew" if i != 518 else "Blown out from inside"))
         tx, ty = at[308]; dx = max(0, abs(x - tx) - 488 - 160)
         if i != 308 and dx < 120 and abs(y - ty) < 560 and i not in (506, 507, 508, 509, 510):
-            up = i in (407, 408, 409); out[i].append(("roots", .9 if up else .75 - abs(y - ty) / 900, 0 if up else (tx > x) - (tx < x), "The tree is growing in"))
-    for i, lv in ((508, .9), (507, .6), (509, .6), (506, .3), (510, .3), (408, .35), (514, .5), (610, .25)): out[i].append(("flood", lv, 0, "Wet: 514 is leaking" if i == 514 else "Wet: water is coming down from 408" if i != 408 else "The basin overflows"))
+            if i == 407: continue                        # its roots are part of the decor, painted by hand
+            up = i == 409; out[i].append(("roots", .9 if up else .75 - abs(y - ty) / 900, 0 if up else (tx > x) - (tx < x), "The tree is growing in"))
+    for i, lv in ((508, .9), (507, .6), (509, .6), (506, .3), (510, .3), (514, .5), (610, .25)): out[i].append(("flood", lv, 0, "Wet: 514 is leaking" if i == 514 else "Wet: water is coming down from the basin in 407"))
     for i, lv, why in ((202, .42, "Frosted: a coolant line is weeping"), (912, .5, "Iced over: open to space where the pods left"), (911, .3, "Iced over from 912"), (101, .45, "Iced over: the lens is cracked"), (328, .35, "Iced over: no heat this far aft"), (326, .3, "Iced over: no heat this far aft"), (526, .4, "Iced over: no heat this far aft")): out[i].append(("frost", lv, 0, why))
     return out

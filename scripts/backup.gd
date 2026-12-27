@@ -50,7 +50,7 @@ func setup(ship: Ship) -> void:
 			for p in [[int(l.a), int(l.b)], [int(l.b), int(l.a)]]:
 				if not next_to[p[0]].has(p[1]): next_to[p[0]].append(p[1])
 	# batteries are where someone would have kept one
-	for b in [[303, 214], [313, 84], [510, 126], [510, 296], [318, 34], [318, 64], [512, 214], [419, 96 - 40]]:
+	for b in [[303, 214], [313, 84], [510, 126], [510, 296], [205, 34], [205, 64], [512, 214], [419, 96 - 40]]:
 		loose.append({"room": b[0], "at": Vector2(ship.rooms[b[0]].rect[0] + b[1], ship.rooms[b[0]].levels[-1])})
 	charge[102] = 40.0 / LASTS                 # the last of whatever woke her
 
