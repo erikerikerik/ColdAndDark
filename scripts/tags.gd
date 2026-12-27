@@ -18,6 +18,11 @@ func _draw() -> void:
 	var view := get_viewport_rect()
 	var font := ThemeDB.fallback_font
 	var size := int(clampf(z * 34.0, 11.0, 30.0))
+	for id in ship.tubes:
+		var t: Dictionary = ship.tubes[id]
+		for x in range(int(t.x0) + 40, int(t.x1), 1100):
+			var p := (Vector2(x, t.y - 34) - cam.get_screen_center_position()) * z + view.size / 2.0
+			if z > .5 and view.has_point(p): draw_string(font, p + Vector2(0, size * .8), id, HORIZONTAL_ALIGNMENT_LEFT, -1, int(size * .8), Color(1, .78, .4, show))
 	for id in ship.rooms:
 		var q := Ship.rect_of(ship.rooms[id])
 		var at := (q.position - cam.get_screen_center_position()) * z + view.size / 2.0

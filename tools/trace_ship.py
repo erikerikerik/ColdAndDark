@@ -18,6 +18,11 @@ FRAME = 222.5    # drawing px from one room to the next, bow to stern
 DECK0, DECK = 1324, 122.0   # centre of deck 1, and deck pitch, in drawing px
 POD = (4703, 761, 286, 215) # the painted command pod (not white, so not auto-detected)
 
+TUBE = 40        # extra height between every other deck, for the Jefferies tubes
+TUBE_AT = [1503, 1747, 1991, 2245]   # where those gaps are in the drawing: under decks 2, 4, 6 and 8
+tubes_above = lambda deck: max(0, (deck - 1) // 2)
+warp = lambda y: y * S + TUBE * sum(y > t for t in TUBE_AT)   # drawing y -> game y
+
 snap = lambda v: int(round(v * S / G)) * G
 img = cv2.imread(str(ROOT / "art/4k_ship.jpg"), 0)
 H, W = img.shape
@@ -48,14 +53,16 @@ for x, y, w, h, i in found:
     deck = 0 if shape == "pod" else int(round((cy - DECK0) / DECK)) + 1
     frame = int((bow - (x + w / 2)) // FRAME) + 1
     r = dict(id=deck * 100 + frame, deck=deck, frame=frame, shape=shape, src=[x, y, w, h])
-    X, Y = snap(x), snap(y)
-    r["rect"] = [X, Y, 320, 176] if std else [X, Y, snap(x + w) - X, snap(y + h) - Y]
+    up = tubes_above(deck) * TUBE
+    X, Y = snap(x), snap(y) + up
+    r["rect"] = [X, Y, 320, 176] if std else [X, Y, snap(x + w) - X, snap(y + h) + up - Y]
+    if big and shape != "wedge": r["rect"][1] = snap(y); r["rect"][3] = snap(y + h) + TUBE - snap(y)   # these two span a tube gap, so they grow
     if shape in ("dome", "wedge"):
         cs, _ = cv2.findContours((lab == i).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
         p = cv2.approxPolyDP(max(cs, key=len), 2.0, True)[:, 0]
-        r["poly"] = [[int(round(a * S)), int(round(b * S))] for a, b in p]
+        r["poly"] = [[int(round(a * S)), int(round(warp(b) if shape == "dome" else b * S + up))] for a, b in p]
     elif shape == "round":
-        cx, cyy = (x + w / 2) * S, (y + h / 2) * S
+        cx, cyy = (x + w / 2) * S, (y + h / 2) * S + up
         r["poly"] = [[round(cx + w * S / 2 * np.cos(t)), round(cyy + h * S / 2 * np.sin(t))]
                      for t in np.linspace(0, 2 * np.pi, 48, endpoint=False)]
     rooms.append(r)
@@ -81,13 +88,14 @@ R = {r["id"]: r for r in rooms}
 
 # ---- hull --------------------------------------------------------------------
 # solid black = hull; the soft grey glow behind it is shading, not structure
-gw, gh = int(np.ceil(W * S / G)), int(np.ceil(H * S / G))
+gw, gh = int(np.ceil(W * S / G)), int(np.ceil((H * S + TUBE * len(TUBE_AT)) / G))
 hull = (img < 60).astype(np.uint8)
 for x, y, w, h, i in found: hull[y - 6:y + h + 6, x - 6:x + w + 6] |= (
     np.ones((h + 12, w + 12), np.uint8) if R and i == 0 or (w, h) not in ((650, 438), (664, 485)) and abs(w-h) > 20
     else cv2.dilate((lab == i).astype(np.uint8), np.ones((13, 13)))[y - 6:y + h + 6, x - 6:x + w + 6])
 hull = cv2.morphologyEx(hull, cv2.MORPH_CLOSE, np.ones((9, 9)))
-hull = cv2.resize(hull.astype(np.float32), (gw, gh), interpolation=cv2.INTER_AREA)
+rows = np.interp(np.arange(int(H * S + TUBE * len(TUBE_AT))), [warp(y) for y in range(H)], np.arange(H)).astype(int)
+hull = cv2.resize(hull[rows].astype(np.float32), (gw, gh), interpolation=cv2.INTER_AREA)
 hull = cv2.medianBlur((hull > .5).astype(np.uint8), 5)   # irons out brush scallops
 n2, l2, s2, _ = cv2.connectedComponentsWithStats(hull, connectivity=4)
 main = 1 + int(np.argmax(s2[1:, 4])); hull = (l2 == main).astype(np.uint8)
@@ -155,9 +163,35 @@ for r in rooms:                              # tall rooms get a ramp/lift betwee
     x = x0 + w0 - 96 if r is dome else x0 + 72
     for t, b in zip(r["levels"], r["levels"][1:]): links.append(dict(kind="inner", a=r["id"], b=r["id"], x=x, y0=t, y1=b))
 groups = {root(i) for i in par}
+
+# ---- Jefferies tubes: crawlways in the tall gaps, with hatches up and down ------------
+tubes = []
+std = [r for r in rooms if r["shape"] in ("rect", "round", "wedge") and r is not hall]
+for g, below in enumerate((3, 5, 7, 9)):
+    over = sorted((r for r in std if r["deck"] == below - 1), key=lambda r: r["rect"][0])
+    under = sorted((r for r in std if r["deck"] == below), key=lambda r: r["rect"][0])
+    if not over or not under: continue
+    top = max(floor(r) for r in over if r["shape"] == "rect"); y = top + 8 + 32         # crawl floor
+    y = min(y, min(r["rect"][1] for r in under) - 8)
+    # a run is hull with nothing big in the way; the tree room and the reactor hall cut the upper one
+    row = hull[(y - 16) // G].copy()
+    for b in [r for r in rooms if r["shape"] in ("dome", "round") or r is hall]:
+        x, t, w, h = b["rect"]
+        if t < y < t + h: row[x // G - 1:(x + w) // G + 1] = 0
+    e = np.flatnonzero(np.diff(np.r_[0, row, 0]))
+    for a, b in zip(e[::2], e[1::2]):
+        a, b = int(a) * G + 24, int(b) * G - 24
+        touch = [r for r in over + under if r["rect"][0] < b - 60 and r["rect"][0] + r["rect"][2] > a + 60]
+        if len(touch) < 2: continue
+        a = max(a, min(r["rect"][0] for r in touch) + 16); b = min(b, max(r["rect"][0] + r["rect"][2] for r in touch) - 16)
+        mid = sorted(floor(r) for r in touch if r in over)                                              # stop short of an end room that hangs too low to crawl under
+        while mid and touch and (e0 := min(touch, key=lambda r: r["rect"][0])) in over and floor(e0) > mid[len(mid) // 2] + 12: touch.remove(e0); a = e0["rect"][0] + e0["rect"][2] + 16
+        o, u = [r for r in touch if r in over and r["shape"] == "rect"], [r for r in touch if r in under]      # snug in the real gap between these rooms
+        ty = min((max(floor(r) for r in o) + 34) if o else 10**6, (min(r["rect"][1] for r in u) - 6) if u else 10**6)
+        tubes.append(dict(id=f"J{len(tubes) + 1}", deck=below - 1, x0=a, x1=b, y=ty, top=ty - 32, over=[r["id"] for r in touch if r in over], under=[r["id"] for r in touch if r in under]))
 out = dict(scale=S, grid=G, size=[gw * G, gh * G], hull_box=[int(xs[0]) * G, int(ys[0]) * G, int(xs[-1] - xs[0] + 1) * G, int(ys[-1] - ys[0] + 1) * G],
-           rooms=rooms, links=links, hull_runs=runs)
-(ROOT / "data/ship.json").write_text(json.dumps(out, separators=(",", ":")).replace('{"id"', '\n{"id"').replace('{"kind"', '\n{"kind"'))
+           rooms=rooms, links=links, tubes=tubes, hull_runs=runs)
+(ROOT / "data/ship.json").write_text(json.dumps(out, separators=(",", ":")).replace('{"id"', '\n{"id"').replace('{"kind"', '\n{"kind"').replace('{"id": "J', '\n{"id": "J').replace('{"id":"J', '\n{"id":"J'))
 k = lambda t: sum(l["kind"] == t for l in links)
 print(f"{len(rooms)} rooms, {k('door')} doors, {k('lift')} lifts, hull {out['hull_box'][2]}x{out['hull_box'][3]}px, reachable groups: {len(groups)}")
 if len(groups) > 1: 

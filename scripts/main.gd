@@ -12,6 +12,7 @@ var lens: Lens
 var status: Label
 var prompt: Label
 var bar: ChargeBar
+var asleep: Label
 var said_for := 0.0
 
 func _ready() -> void:
@@ -52,18 +53,23 @@ func _ready() -> void:
 	ui.add_child(jump)
 	status = _line(ui, box, 16)
 	prompt = _line(ui, box, -116)
+	asleep = _line(ui, box, 66)
+	asleep.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	asleep.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	asleep.offset_right = -16
+	asleep.offset_left = -16
 	bar = ChargeBar.new()
 	bar.ship = ship
 	bar.player = player
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	ui.add_child(bar)
-	for who in [ship.reactor, ship.backup, player]:
+	for who in [ship.reactor, ship.backup, ship.sleepers, player]:
 		who.said.connect(func(text: String):
 			prompt.text = text
 			said_for = 3.0)
 	var help := Label.new()
-	help.text = "A/D roll   W/S lift   E use or hold to spin   F battery   Shift fast   Scroll zoom   Drag look around   Space back to her   P pixels on/off   M whole ship   G go to room"
+	help.text = "A/D move   W/S lift, hatch   E use, hold to spin   F battery   Scroll zoom   Drag look   Space back   M ship   G room   P pixels"
 	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	help.add_theme_stylebox_override("normal", box)
 	help.offset_left = 16
@@ -71,30 +77,44 @@ func _ready() -> void:
 	ui.add_child(help)
 
 func at_wheel() -> bool:
-	return not player.riding and ship.backup.at_wheel(player.room, player.position)
+	return not player.riding and player.tube == "" and (player.in_chair or player.room != 102) and ship.backup.at_wheel(player.room, player.position)
 
 func _use() -> void:
+	if player.tube != "": return
 	var b := ship.backup.battery_near(player.room, player.position)
-	var s := ship.reactor.near(player.room, player.position)
-	if b: ship.backup.take(b)
+	var s := ship.station_near(player.room, player.position)
+	if player.chair_near(): player.take_chair()
+	elif b: ship.backup.take(b)
 	elif s: ship.use_station(s)
 
 func _hint() -> String:
 	if player.riding: return ""
+	var up := player.hatch(-1)
+	var down := player.hatch(1)
+	if player.tube != "":
+		var way := ""
+		if up: way = "W   Climb out into %03d" % up.room
+		if down: way += ("        " if way else "") + "S   Climb down into %03d" % down.room
+		return way
+	if player.chair_near(): return "E   Get back in the chair"
 	if ship.backup.battery_near(player.room, player.position): return "E   Take the battery"
-	var s := ship.reactor.near(player.room, player.position)
-	if s: return "E   " + ship.reactor.label(s.act)
+	var s := ship.station_near(player.room, player.position)
+	if s: return "E   " + ship.station_label(s)
+	if (up or down) and not at_wheel():
+		return "%s   Crawl into tube %s%s" % ["W" if up else "S", (up if up else down).tube, ", and leave the chair" if player.in_chair else ""]
 	if not at_wheel(): return ""
 	var f := ""
 	if ship.backup.carried > 0 and ship.backup.plugged[player.room] < Backup.SLOTS: f = "        F   Plug in a battery"
 	elif ship.backup.plugged[player.room] > 0: f = "        F   Take a battery back"
-	return "Hold E   Spin the backup" + f
+	return ("Hold E   Spin your wheels on the rollers" if player.room == 102 else "Hold E   Spin the backup") + f
 
 func _power_line() -> String:
+	if player.tube != "": return "Jefferies tube %s" % player.tube
 	var id := player.room
 	var b := ship.backup
 	var text := "Room %03d: " % id
 	if ship.by_reactor(id): text += "reactor power"
+	elif ship.sleepers.steady(id) > b.level(id): text += "generator power"
 	elif b.charge[id] > 0.0: text += "%s of power left" % Backup.clock(ceilf(b.time_left(id)))
 	elif b.level(id) > 0.0: text += "weak power from next door"
 	else: text += "no power"
@@ -127,17 +147,29 @@ func _go(text: String) -> void:
 func _process(d: float) -> void:
 	ship.look_from(cam.get_screen_center_position(), get_viewport_rect().size / cam.zoom.x, cam.zoom.x)
 	status.text = _power_line()
+	asleep.text = ship.sleepers.line()
+	asleep.modulate = Color("ff6a50") if ship.sleepers.soonest() < 600 else (Color("ffc766") if ship.sleepers.soonest() < 3600 else Color("9feef6"))
 	bar.position.y = status.position.y + status.size.y + 14
 	said_for -= d
 	if at_wheel() and Input.is_key_pressed(KEY_E) and not jump.has_focus():
-		ship.backup.spin(player.room, d)
+		ship.backup.spin(player.room, d, 1.0 if player.in_chair else .5)
+		if player.room == 102: player.position.x = move_toward(player.position.x, ship.backup.wheels[102].x - 2.0, 40.0 * d)   # settle onto the rollers
 		said_for = 0.0
 	var hint := _hint()
 	if said_for <= 0.0: prompt.text = hint
 	prompt.visible = said_for > 0.0 or hint != ""
 	if follow: cam.position = cam.position.lerp(player.position + Vector2(0, -140.0 / cam.zoom.x), .2)
+	if follow and player.tube != "":
+		if shown != -2: _show_tube(player.tube)
+		return
 	var id := player.room if follow else ship.room_at(get_global_mouse_position())
 	if id != -1 and id != shown: _show(id)
+
+func _show_tube(id: String) -> void:
+	shown = -2
+	var ways: Array[String] = []
+	for h in ship.hatches: if h.tube == id: ways.append("%03d" % h.room)
+	panel.text = "[b]%s  Jefferies tube[/b]\nCrawlway under deck %d. Too low for the chair.\nHatches to: %s" % [id, ship.tubes[id].deck, ", ".join(ways)]
 
 func _show(id: int) -> void:
 	shown = id

@@ -12,9 +12,40 @@
 - **Ring.** An early hidden ship sketch shows the tower as one arm of a cross with a pod at each end, so the tower and bottom spike look like a spinning ring seen edge-on.
 - **Body parts layer.** Head, torso, arms and legs drawn separately: she was going to be animated as a jointed puppet.
 
+## Sleepers (decided)
+
+The pods run on a battery that lasts two hours from the moment she wakes. She has that long to work out how to keep them powered.
+
+- Three bays, each with its own clock: 102 (one person), 103 (five passengers), 105 (two crew). The clock is on the wall and at the top right of the screen.
+
+How it works around that (proposed):
+
+- Any power in a bay holds its clock. Hand power only buys time.
+- Steady power charges the battery back up. Two ways to get it: the reactor at full power, or the generator in 610 plus the breaker in 203.
+- If a clock reaches zero, that bay is lost. There is no game over yet.
+
+## Jefferies tubes (decided)
+
+Every other floor has a crawlway under it: decks 2, 4, 6 and 8. Eight tubes, J1 to J8. J5 runs almost the whole length of the ship.
+
+- The gaps are 40 units taller than in the drawing. Rooms, numbers and outline are the same.
+- No tube needs power, so a tube is always the second way past a dead lift.
+
+How she uses them (proposed):
+
+- The chair does not fit. She leaves it at the hatch and crawls, about a third of her rolling speed, and has to come back for it.
+- Out of the chair she can drag one battery (the rest stay on the seat) and spins hand wheels at half speed.
+
+## Walls (decided)
+
+No plain walls. `tools/dress.py` adds ribs with gussets, ceiling pipes, drops with valves, wires, ducts, vents, panels, patches and labels.
+
+- Pipes are ship systems: same height and colour along a deck, so you can follow them from room to room.
+- Spacing is uneven on purpose, and about a third of the rooms are mirrored.
+
 ## Hand wheels: the emergency-emergency backup (decided)
 
-The reactor starts offline and the ship is dark. Every room has a hand wheel.
+The reactor starts offline and the ship is dark. Every room has a hand wheel on its back wall, in a different place each time, where the furniture leaves a gap. Her own room, 102, has rollers in the floor instead: she backs the chair on and spins her own wheels, which fills it twice as fast.
 
 - Hold E to spin it. A second and a half buys about 40 seconds; about 12 seconds fills it to the five-minute maximum.
 - A bar shows the charge: five blocks, one per minute, on screen and on the wheel itself.

@@ -9,7 +9,7 @@ varying vec2 at;
 void vertex() { at = VERTEX; }
 
 void fragment() {
-	vec3 art = texture(TEXTURE, UV).rgb;
+	vec3 art = COLOR.rgb;                    // texture times draw colour, so plain rectangles keep theirs
 	vec2 to = at - her;
 	float d = length(to);
 	float ahead = dot(to / max(d, 0.01), normalize(vec2(facing, 0.12)));

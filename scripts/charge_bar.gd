@@ -13,7 +13,7 @@ func _draw() -> void:
 	var b := ship.backup
 	var id := player.room
 	var left: float = b.time_left(id)
-	if ship.by_reactor(id) or (left <= 0.0 and not b.at_wheel(id, player.position)): return
+	if player.tube != "" or ship.by_reactor(id) or (left <= 0.0 and not b.at_wheel(id, player.position)): return
 	var wide := Backup.BLOCKS * (CELL.x + GAP) - GAP
 	draw_rect(Rect2(-wide / 2 - 8, -6, wide + 16, CELL.y + 12), Color(.03, .04, .06, .88))
 	for k in Backup.BLOCKS:

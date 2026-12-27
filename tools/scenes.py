@@ -1,5 +1,12 @@
 """Hand-set hi-res rooms and the shared walls, floor, screens and rubble."""
 import math, numpy as np, cv2
+from dress import dress
+SPIN = {}      # room number -> where its hand wheel hangs, filled in by paint_rooms.py
+DRY = [False]  # True while paint_rooms.py is only asking what is in the way
+
+def out(s, *a): return s if DRY[0] else s.render(*a)
+def clad(s, fin, n, deck):
+    dress(s, fin, n, deck, SPIN.get(n)); s.a[:] = False   # from here on, s.a marks furniture
 from light import Scene
 ST, DK, WH = (120, 128, 140), (44, 48, 56), (214, 220, 224)
 def shell(s, wall, floor, kind):
@@ -9,7 +16,8 @@ def shell(s, wall, floor, kind):
         for x in range(0, w + 1, 10): s.groove((x, 10), (x, B - 2), .35, .7, .6)
         for y in range(18, B, 10): s.groove((0, y), (w, y), .35, .7, .6)
         for _ in range(26): x, y = int(r.integers(0, w // 10)) * 10, 18 + int(r.integers(0, (B - 20) // 10)) * 10; s.box(x + .5, y + .5, 9, 9, tuple(int(v * r.uniform(.72, 1.05)) for v in wall), z=r.uniform(-.2, .7), t=.4, bev=.6, gloss=.7)
-        for x, y in () if s.w != 320 else ((20, 88), (30, 88), (30, 98), (40, 98), (150, 18), (160, 18), (160, 28), (300, 108)): s.box(x + .4, y + .4, 9.2, 9.2, (62, 58, 56), z=-1.6, t=.4, bev=.4, gloss=.05, tex="rust")
+        x, y = int(r.integers(1, w // 10 - 4)), int(r.integers(4, 9))                                   # a patch where tiles fell off, somewhere new each time
+        for _ in range(int(r.integers(4, 12))): s.box(x * 10 + .4, 18 + y * 10 + .4, 9.2, 9.2, (62, 58, 56), z=-1.6, t=.4, bev=.4, gloss=.05, tex="rust"); x, y = min(w // 10 - 1, max(0, x + int(r.integers(-1, 2)))), min(10, max(1, y + int(r.integers(-1, 2))))
         s.box(0, B - 18, w, 3, (40, 140, 150), z=.4, t=.8, gloss=.6)
     if kind == "panel":
         for x in range(0, w, 54): s.box(x, 0, 10, B, tuple(int(v * .8) for v in wall), z=0, t=3, bev=1.4, tex="metal", gloss=.4); s.bolts([(x + 5, y) for y in range(20, B, 14)], .8)
@@ -47,8 +55,11 @@ def her(s, x, y=171, face=1, z=17, part='both'):
         s.ring(X(1), Y(26), 9.3, 1.5, (54, 56, 62), prof="round", t=1.4, **o); s.ring(X(1), Y(26), 7.7, .5, (196, 204, 214), z=z, t=.8, tex="metal", gloss=1)
         for a in range(0, 180, 24): c, d = 7.6 * math.cos(math.radians(a)), 7.6 * math.sin(math.radians(a)); s.tube([(X(1 - c), Y(26 - d)), (X(1 + c), Y(26 + d))], .28, (170, 178, 190), z=z)
     if part == 'wheel': return
-    s.tube([(X(-7), Y(8.5)), (X(-4.6), Y(9)), (X(-3.4), Y(24.5)), (X(9.5), Y(24.5)), (X(12), Y(32))], .9, (150, 158, 170), z=z + 1)
-    s.box(min(X(-4.5), X(-3)), Y(11), 1.5, 13, (40, 44, 54), z=z + 1, t=1, tex="cloth")
+    if part != 'her':
+        s.tube([(X(-7), Y(8.5)), (X(-4.6), Y(9)), (X(-3.4), Y(24.5)), (X(9.5), Y(24.5)), (X(12), Y(32))], .9, (150, 158, 170), z=z + 1)
+        s.box(min(X(-4.5), X(-3)), Y(11), 1.5, 13, (40, 44, 54), z=z + 1, t=1, tex="cloth")
+    if part == 'chair':
+        s.disc(X(12.4), Y(33.2), 2, (54, 56, 62), z=z + 2, t=1, prof='round'); return
     s.tube([(X(1), Y(22)), (X(9.5), Y(22.2))], 4.6, (56, 70, 100), z=z + 1, tex="cloth", gloss=.05); s.tube([(X(9.6), Y(22.5)), (X(11), Y(31))], 3.3, (50, 62, 90), z=z + 1, tex="cloth", gloss=.05)
     s.poly([(X(9.4), Y(31)), (X(12.4), Y(31)), (X(15.4), Y(33.4)), (X(15.2), Y(34.6)), (X(9.6), Y(34.6))], (38, 36, 40), z=z + 1, t=2.4, bev=1.4)
     s.poly([(X(-3), Y(10.5)), (X(2.6), Y(9.6)), (X(4.4), Y(14)), (X(3.8), Y(22.4)), (X(-2.6), Y(22.8))], (214, 112, 46), z=z + 2, t=3, bev=2.6, tex="cloth", gloss=.08)
@@ -67,7 +78,7 @@ def bunk(s, x, c1, c2, mess):
         for i in range(3): s.groove((x + 26 + i * 11, y - 1), (x + 28 + i * 11, y + 8), .5, .7, .75)
     for i in range(6): s.box(x + 52, 78 + i * 15, 9, 1.6, (150, 104, 66), z=17, t=2, tex="wood")
 def r104(S):
-    s = Scene(320, 176, S, 4); shell(s, (150, 168, 172), (104, 116, 120), "tile"); s.text("104", 14, 52, 30, (24, 92, 104)); s.box(14, 58, 70, 2.6, (20, 170, 190), z=.4, t=.5, emit=.25)
+    s = Scene(320, 176, S, 4); shell(s, (150, 168, 172), (104, 116, 120), "tile"); clad(s, "med", 104, 1); s.text("104", 14, 52, 30, (24, 92, 104)); s.box(14, 58, 70, 2.6, (20, 170, 190), z=.4, t=.5, emit=.25)
     # cabinet of bottles
     s.box(252, 24, 58, 62, (178, 188, 190), z=2, t=8, r=1); s.box(255, 27, 52, 56, (30, 40, 46), rel=True, t=-6, bev=.8)
     for y in (44, 62, 80):
@@ -103,10 +114,10 @@ def r104(S):
     s.stain(10, 140, 60, 50, amt=.6); s.stain(320, 10, 90, 40, amt=.6); s.stain(150, 30, 26, 60, (.16, .09, .05), .5); s.stain(118, 166, 22, 6, (.2, .02, .02), .8)
     rubble(s, 34, 14, 170, [(170, 184, 188), (120, 130, 134), (62, 58, 56)])
     s.lamp(177, 18, 46, (225, 242, 255), 3.6, 210); s.lamp(177, 112, 34, (60, 220, 235), .9, 70); s.lamp(281, 116, 40, (255, 160, 60), .9, 52); s.lamp(109, 96, 30, (60, 240, 200), .6, 44); s.lamp(30, 60, 60, (90, 120, 170), .5, 200)
-    s.cone(177, 15, 19, .62, 150, (190, 225, 255), .1); return s.render((.10, .13, .17))
+    s.cone(177, 15, 19, .62, 150, (190, 225, 255), .1); return out(s, (.10, .13, .17))
 def r518(S):
     PET = []
-    s = Scene(320, 176, S, 9); shell(s, (92, 82, 74), (84, 76, 70), "panel"); s.text("518", 14, 62, 30, (240, 226, 200), .7); s.box(14, 68, 70, 2.6, (190, 40, 24), z=.6, t=.5)
+    s = Scene(320, 176, S, 9); shell(s, (92, 82, 74), (84, 76, 70), "panel"); clad(s, "plant", 518, 5); s.text("518", 14, 62, 30, (240, 226, 200), .7); s.box(14, 68, 70, 2.6, (190, 40, 24), z=.6, t=.5)
     for y, c, w in ((16, (120, 84, 54), 7), (27, (84, 92, 104), 5)): s.tube([(0, y), (w and 126, y)], w, c, z=5, tex="rust"); s.tube([(268, y), (320, y + 3)], w, c, z=5, tex="rust"); [s.box(x, y - w * .7, 6, w * 1.4, ST, z=6, t=w * .6, prof="round", tex="metal") for x in (24, 92, 290)]
     s.tube([(126, 16), (134, 18), (140, 30)], 6, (110, 70, 44), z=5, tex="rust")
     for x in (130, 272): s.box(x, 136, 26, 32, (70, 74, 82), z=6, t=9, bev=3, tex="rust")
@@ -129,9 +140,9 @@ def r518(S):
     s.poly([(120, 172), (150, 150), (168, 153), (176, 173)], (120, 74, 42), z=16, t=8, bev=7, tex="rust", gloss=.5); s.poly([(244, 173), (262, 156), (286, 162), (292, 174)], (110, 68, 40), z=16, t=7, bev=6, tex="rust", gloss=.5)
     rubble(s, 80, 100, 312, [(110, 74, 50), (70, 60, 54), (120, 124, 130), (40, 34, 32)], 14)
     s.lamp(218, 96, 46, (255, 120, 40), 4.6, 190); s.lamp(218, 104, 14, (255, 90, 20), 3, 60); s.lamp(306, 97, 40, (255, 210, 130), 1.3, 70); s.lamp(128, 72, 40, (255, 210, 130), 1.1, 66); s.lamp(20, 20, 60, (130, 165, 230), 2.4, 260); s.lamp(300, 6, 70, (130, 160, 220), 1.5, 240)
-    s.cone(36, 9, 6, .5, 170, (120, 160, 230), .07); return s.render((.045, .05, .075))
+    s.cone(36, 9, 6, .5, 170, (120, 160, 230), .07); return out(s, (.045, .05, .075))
 def r304(S):
-    s = Scene(320, 176, S, 6); shell(s, (150, 112, 88), (118, 62, 52), "wood"); s.text("304", 14, 52, 30, (70, 40, 30)); s.box(14, 58, 70, 2.6, (200, 60, 200), z=.4, t=.5, emit=.15)
+    s = Scene(320, 176, S, 6); shell(s, (150, 112, 88), (118, 62, 52), "wood"); clad(s, "home", 304, 3); s.text("304", 14, 52, 30, (70, 40, 30)); s.box(14, 58, 70, 2.6, (200, 60, 200), z=.4, t=.5, emit=.15)
     # porthole
     s.disc(214, 42, 22, (120, 104, 84), z=1, t=5, bev=3, tex="metal", gloss=.7); s.disc(214, 42, 17, (8, 12, 30), z=1, t=.4, bev=.5, gloss=.9); s.bolts([(214 + 19.6 * math.cos(a), 42 + 19.6 * math.sin(a)) for a in np.linspace(0, 6.28, 11)[:-1]], 1.1)
     for _ in range(46): a, d = s.r.uniform(0, 6.28), 16 * math.sqrt(s.r.random()); s.disc(214 + d * math.cos(a), 42 + d * math.sin(a), s.r.choice([.13, .13, .26, .4]), (220, 230, 255), rel=True, t=0, emit=s.r.uniform(.6, 2.6))
@@ -156,4 +167,14 @@ def r304(S):
     s.box(206, 156, 1, 1, (0, 0, 0)); s.stain(0, 120, 44, 80, amt=.5); s.stain(310, 0, 60, 60, amt=.6); s.stain(160, 74, 26, 40, (.1, .06, .03), .4)
     rubble(s, 12, 60, 170, [(150, 112, 88), (90, 62, 46)])
     s.lamp(208, 112, 34, (255, 196, 110), 3.6, 150); s.lamp(214, 42, 36, (150, 170, 240), .8, 90); s.lamp(40, 20, 70, (120, 130, 200), .75, 220); s.lamp(300, 30, 60, (255, 170, 110), .5, 150)
-    return s.render((.085, .075, .10))
+    return out(s, (.085, .075, .10))
+
+def crawl(s, x, y, reach):
+    """Her on her elbows, facing right. reach 0..1 is where she is in the pull."""
+    J, P, SK, HA, o = (214, 112, 46), (56, 70, 100), (226, 172, 136), (74, 40, 30), dict(tex="cloth", gloss=.06); f = reach * 7
+    s.tube([(x - 22, y - 2.4), (x - 12, y - 3), (x - 3, y - 4.6)], 4, tuple(int(v * .8) for v in P), z=2, **o); s.tube([(x - 24, y - 1.8), (x - 13, y - 2.4), (x - 2, y - 4)], 4.2, P, z=3, **o); s.box(x - 28, y - 4.6, 5.4, 4.6, (38, 36, 40), r=1.4, z=4, t=3)
+    s.tube([(x + 9, y - 8), (x + 13 - f * .4, y - 3), (x + 19 - f, y - 1.6)], 2.6, tuple(int(v * .8) for v in J), z=2, **o); s.disc(x + 20 - f, y - 1.6, 1.4, SK, z=2, t=1.4, prof="round", tex="cloth")
+    s.poly([(x - 4, y - 7), (x + 6, y - 11), (x + 12, y - 11), (x + 13, y - 6.4), (x + 6, y - 3), (x - 4, y - 1.6)], J, z=5, t=4, bev=3, **o)
+    s.tube([(x + 10, y - 8.4), (x + 11 + f * .5, y - 2.6), (x + 16 + f, y - 1.5)], 2.8, J, z=8, **o); s.disc(x + 17.4 + f, y - 1.5, 1.5, SK, z=8, t=1.5, prof="round", tex="cloth")
+    s.disc(x + 16.6, y - 13, 3.6, SK, z=7, t=3, prof="round", gloss=.12, tex="none"); s.poly([(x + 19.6, y - 13.4), (x + 21, y - 12), (x + 19.8, y - 11.6)], SK, z=8, t=1, bev=.5, tex="none"); s.box(x + 18, y - 14, .9, .8, (26, 22, 24), rel=True, t=.1)
+    s.poly([(x + 19.4, y - 15.4), (x + 17.6, y - 18), (x + 13.4, y - 17.6), (x + 11.4, y - 14), (x + 11, y - 7.6), (x + 13, y - 6.6), (x + 14.8, y - 11), (x + 16.4, y - 14)], HA, z=9, t=2.2, bev=1.6, tex="cloth", gloss=.3)

@@ -3,8 +3,8 @@ extends Node2D
 ## Room 414's show: plasma column, three tanks, coolant loop, pump, steam and sparks.
 ## Sits behind the walkways and the wall number. Coordinates are from the room's top-left.
 
-const CORE := Rect2(145, 34, 120, 474)
-const LOOP := Vector2(320, 340)
+const CORE := Rect2(145, 34, 120, 514)
+const LOOP := Vector2(320, 380)
 const FLOW := [Vector2(291, 6), Vector2(291, 40), Vector2(22, 40), Vector2(22, 137), Vector2(92, 137), Vector2(92, 156)]
 const PUMP := Vector2(95, 160)
 const TANKS := [536.0, 574.0, 611.0]
@@ -35,7 +35,7 @@ func _ready() -> void:
 	plasma = _panel(CORE, "plasma", true)
 	plasma.set_shader_parameter("size", CORE.size)
 	steam = _puff(Vector2(205, 26), 160, Color(.85, .88, .92, .55), Vector2(1, .25), 90.0, -40.0)
-	frost = _puff(Vector2(611, 318), 26, Color(.75, .9, 1, .5), Vector2(.6, 1), 14.0, 26.0)
+	frost = _puff(Vector2(611, 358), 26, Color(.75, .9, 1, .5), Vector2(.6, 1), 14.0, 26.0)
 	sparks = _puff(Vector2(318, 176), 34, Color("ffd76a"), Vector2(1, -.4), 110.0, 420.0)
 	sparks.scale_amount_min = .8
 	sparks.scale_amount_max = 1.6
@@ -88,7 +88,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var c := CORE.get_center().x
 	draw_texture_rect(MACHINE, Rect2(Vector2.ZERO, size), false, Color.WHITE.lerp(Color(1.25, 1.12, .98), reactor.power))
-	for y in [150.0, 290.0, 430.0]:                        # light on the glass
+	for y in [150.0, 310.0, 470.0]:                        # light on the glass
 		draw_rect(Rect2(c - 50, y, 2.5, 44), Color(1, 1, 1, .20))
 		draw_rect(Rect2(c - 45, y + 6, 1, 30), Color(1, 1, 1, .12))
 	draw_polyline(PackedVector2Array([Vector2(c + 34, 62), Vector2(c + 28, 78), Vector2(c + 38, 90), Vector2(c + 30, 110)]), Color(.8, .88, .95, .6), .75)
@@ -97,7 +97,7 @@ func _draw() -> void:
 		for k in 9:
 			var on := reactor.power > .1 and (k + int(t * 8.0) + i * 3) % 3 == 0
 			var lamp := Color("ff3b1f") if reactor.heat > .6 else Color("ffe14a")
-			var at := Vector2(c - 74 + k * 17, [122.0, 256.0, 402.0][i])
+			var at := Vector2(c - 74 + k * 17, [122.0, 276.0, 442.0][i])
 			if on: draw_rect(Rect2(at - Vector2(2, 2), Vector2(13, 9)), Color(lamp, .3))
 			draw_rect(Rect2(at, Vector2(9, 5)), lamp if on else Color("2a2620"))
 	_gauges()
@@ -110,15 +110,15 @@ func _gauges() -> void:
 	for i in 3:
 		var x: float = TANKS[i]
 		var cold := i == 2 and not reactor.thawed
-		var full: float = [150.0, 96.0, 182.0][i] + (sin(t * 1.4 + i) * 3.0 if reactor.coolant() == 1.0 else 0.0)
-		draw_rect(Rect2(x - 2.5, 279 - full, 5, full), Color("9fd0ee") if cold else Color("4a55e6"))
-		draw_rect(Rect2(x - 2.5, 279 - full, 1.5, full), Color("d8f0ff") if cold else Color("8f98ff"))
-		draw_rect(Rect2(x - 2.5, 279 - full, 5, 1.5), Color("eefaff"))
+		var full: float = [184.0, 118.0, 226.0][i] + (sin(t * 1.4 + i) * 3.0 if reactor.coolant() == 1.0 else 0.0)
+		draw_rect(Rect2(x - 2.5, 319 - full, 5, full), Color("9fd0ee") if cold else Color("4a55e6"))
+		draw_rect(Rect2(x - 2.5, 319 - full, 1.5, full), Color("d8f0ff") if cold else Color("8f98ff"))
+		draw_rect(Rect2(x - 2.5, 319 - full, 5, 1.5), Color("eefaff"))
 		if cold:                                           # frost creeping up from the bottom
 			for k in 260:
 				var h := fposmod(sin(k * 91.7) * 43758.5, 1.0)
 				var w := fposmod(sin(k * 37.3) * 24634.6, 1.0)
-				draw_rect(Rect2(x - 18 + w * 35, 318 - h * h * 120, 1.5 + w * 1.5, 1 + h * 2), Color(.84 + .12 * w, .94, 1, .9 - h * .6))
+				draw_rect(Rect2(x - 18 + w * 35, 358 - h * h * 140, 1.5 + w * 1.5, 1 + h * 2), Color(.84 + .12 * w, .94, 1, .9 - h * .6))
 
 func _loop() -> void:
 	draw_texture_rect(LOOP_ART, Rect2(LOOP, Vector2(303, 188)), false)

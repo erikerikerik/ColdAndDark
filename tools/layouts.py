@@ -418,8 +418,8 @@ class Room:
         w, h = s.w, s.h
         for x in range(0, w, 122): s.d.rectangle((x, 130, x + 10, h - 34), fill=s.c[1]); s.d.line((x, 130, x, h - 34), fill=s.c[2])
         for y in (190, 380): s.d.rectangle((0, y, w, y + 16), fill=s.c[3])
-        s.box(60, 560, 76, s.F - 560, STEEL); s.box(70, 574, 24, 18, WARN); s.box(102, 574, 24, 18, WARN); s.box(76, 330, 16, 232, STEEL); s.box(104, 372, 14, 190, STEEL); s.box(0, 330, 90, 16, STEEL); s.box(0, 372, 116, 14, STEEL)   # pump box and pipes from the 2016 sketch
-        for x in (190, 700, 770): s.box(x, 610, 58, s.F - 610, (108, 72, 48)); [s._plant(x + 8 + k * 10, 610, s.r.randrange(20, 80)) for k in range(5)]
+        s.box(60, 600, 76, s.F - 600, STEEL); s.box(70, 614, 24, 18, WARN); s.box(102, 614, 24, 18, WARN); s.box(76, 330, 16, 272, STEEL); s.box(104, 372, 14, 230, STEEL); s.box(0, 330, 90, 16, STEEL); s.box(0, 372, 116, 14, STEEL)   # pump box and pipes from the 2016 sketch
+        for x in (190, 700, 770): s.box(x, 650, 58, s.F - 650, (108, 72, 48)); [s._plant(x + 8 + k * 10, 650, s.r.randrange(20, 80)) for k in range(5)]
         for x in range(0, w, 6): s.d.line((x, s.F, x + s.r.randrange(-3, 4), s.F - s.r.randrange(4, 16)), fill=s.r.choice([(52, 128, 50), (74, 156, 64), (40, 96, 44)]), width=2)
         s.roots(1, -1, True); s.roots(1, 1, True); s.roots(1, 0, True)
     # ---- reason 2: what happened here

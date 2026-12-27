@@ -23,7 +23,9 @@ var plugged := {}            # room number -> batteries in the wheel
 var speed := {}              # room number -> how fast the wheel turns, 0..1
 var angle := {}
 var next_to := {}            # room number -> rooms that touch it
-var wheels := {}             # room number -> where the wheel stands
+var wheels := {}             # room number -> where she stops to use it
+var hung := {}               # room number -> where it hangs on the wall, and which way round
+var carry_max := CARRY       # one while she is out of the chair
 var loose: Array[Dictionary] = []   # batteries still lying around
 var carried := 0
 
@@ -35,19 +37,20 @@ func setup(ship: Ship) -> void:
 		angle[id] = 0.0
 		next_to[id] = []
 		var r: Dictionary = ship.rooms[id]
-		var x: float = r.rect[0] + {308: 275.0, 414: 566.0, 504: 520.0, 9: 110.0, 101: 108.0, 428: 108.0}.get(id, 108.0)
-		wheels[id] = Vector2(x, r.levels[-1])
+		var spot: Dictionary = ship.layout["%03d" % id].get("spin", {"x": 176, "y": 154, "style": "rollers"})
+		wheels[id] = Vector2(r.rect[0] + spot.x, r.levels[-1])
+		hung[id] = {"at": Vector2(r.rect[0] + spot.x, r.rect[1] + spot.y), "style": spot.style}
 	for a in ship.rooms:                       # touching = sharing a wall, a floor or a ceiling
 		for b in ship.rooms:
 			if a == b: continue
-			var o := Ship.rect_of(ship.rooms[a]).grow(24).intersection(Ship.rect_of(ship.rooms[b]).grow(24))
-			if maxf(o.size.x, o.size.y) > 110.0: next_to[a].append(b)
+			var o := Ship.rect_of(ship.rooms[a]).grow(30).intersection(Ship.rect_of(ship.rooms[b]).grow(30))
+			if maxf(o.size.x, o.size.y) > 122.0: next_to[a].append(b)
 	for l in ship.links:
 		if l.kind != "inner":
 			for p in [[int(l.a), int(l.b)], [int(l.b), int(l.a)]]:
 				if not next_to[p[0]].has(p[1]): next_to[p[0]].append(p[1])
 	# batteries are where someone would have kept one
-	for b in [[303, 178], [313, 84], [510, 126], [510, 296], [318, 34], [318, 64], [512, 214], [419, 96 - 40]]:
+	for b in [[303, 214], [313, 84], [510, 126], [510, 296], [318, 34], [318, 64], [512, 214], [419, 96 - 40]]:
 		loose.append({"room": b[0], "at": Vector2(ship.rooms[b[0]].rect[0] + b[1], ship.rooms[b[0]].levels[-1])})
 	charge[102] = 40.0 / LASTS                 # the last of whatever woke her
 
@@ -99,11 +102,12 @@ func battery_near(id: int, p: Vector2) -> Dictionary:
 		if b.room == id and absf(b.at.x - p.x) < 24.0 and absf(b.at.y - p.y) < 4.0: return b
 	return {}
 
-func spin(id: int, delta: float) -> void: speed[id] = move_toward(speed[id], 1.0, delta * 1.6)
+## most = 1 from the chair, .5 from the floor. The rollers in 102 use her own wheels and fill twice as fast.
+func spin(id: int, delta: float, most := 1.0) -> void: speed[id] = move_toward(speed[id], most, delta * 1.6)
 
 func take(b: Dictionary) -> void:
-	if carried >= CARRY:
-		said.emit("Her lap is full. Three batteries is the limit.")
+	if carried >= carry_max:
+		said.emit("Her lap is full. Three batteries is the limit." if carry_max == CARRY else "She can only drag one battery without the chair.")
 		return
 	loose.erase(b)
 	carried += 1
@@ -115,7 +119,7 @@ func swap(id: int) -> void:
 		carried -= 1
 		plugged[id] += 1
 		said.emit("Plugged in. A full charge now lasts %s." % clock(lasts(id)))
-	elif plugged[id] > 0 and carried < CARRY:
+	elif plugged[id] > 0 and carried < carry_max:
 		plugged[id] -= 1
 		carried += 1
 		said.emit("Took a battery back.")
@@ -127,7 +131,7 @@ static func clock(s: float) -> String: return "%d:%02d" % [int(s) / 60, int(s) %
 func step(delta: float) -> void:
 	for id in charge:
 		if speed[id] > 0.0:                    # the wheel keeps turning a moment after she lets go
-			charge[id] = minf(charge[id] + speed[id] * FILL * delta, 1.0)
+			charge[id] = minf(charge[id] + speed[id] * FILL * (2.0 if id == 102 else 1.0) * delta, 1.0)
 			angle[id] += speed[id] * delta * 11.0
 			speed[id] = maxf(speed[id] - delta * .8, 0.0)
 		elif charge[id] > 0.0:

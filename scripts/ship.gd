@@ -12,6 +12,12 @@ var rooms := {}   # number -> dictionary from ship.json
 var links: Array = []
 var reactor: Reactor
 var backup: Backup
+var sleepers: Sleepers
+var stations: Array[Dictionary] = []
+var tubes := {}        # "J1" -> dictionary from ship.json
+var tube_nodes := {}
+var hatches: Array[Dictionary] = []   # {tube, room, x, y: tube floor, floor: room floor, up: the room is above the tube}
+var layout: Dictionary   # where things hang on each wall, from tools/paint_rooms.py
 var link_nodes: Array[ShipLinks] = []
 var nodes := {}   # number -> ShipRoom
 
@@ -19,7 +25,15 @@ func _ready() -> void:
 	data = JSON.parse_string(FileAccess.get_file_as_string("res://data/ship.json"))
 	info = JSON.parse_string(FileAccess.get_file_as_string("res://data/rooms.json"))
 	links = data.links
+	layout = JSON.parse_string(FileAccess.get_file_as_string("res://data/layout.json"))
 	_build_hull()
+	for t in data.tubes:
+		var pipe := Tube.new()
+		pipe.name = "Tube" + t.id
+		pipe.t = t
+		tubes[t.id] = t
+		tube_nodes[t.id] = pipe
+		add_child(pipe)
 	for r in data.rooms:
 		r.id = int(r.id)
 		rooms[r.id] = r
@@ -38,6 +52,14 @@ func _ready() -> void:
 	hall.show_behind_parent = true
 	hall.position -= nodes[414].position
 	nodes[414].add_child(hall)
+	_cut_hatches()
+	sleepers = Sleepers.new()
+	sleepers.name = "Sleepers"
+	sleepers.setup(self)
+	add_child(sleepers)
+	stations = reactor.stations.duplicate()
+	for s in [["generator", 610, 104.0], ["cryo", 203, 40.0]]:
+		stations.append({"act": s[0], "room": s[1], "x": rooms[s[1]].rect[0] + s[2], "y": rooms[s[1]].levels[-1]})
 	backup = Backup.new()
 	backup.name = "Backup"
 	backup.setup(self)
@@ -48,6 +70,10 @@ func _ready() -> void:
 		n.link = l
 		link_nodes.append(n)
 		add_child(n)
+	var ways := Hatches.new()
+	ways.name = "Hatches"
+	ways.ship = self
+	add_child(ways)
 	var hand := Wheels.new()
 	hand.name = "Wheels"
 	hand.ship = self
@@ -60,7 +86,7 @@ func _ready() -> void:
 
 ## Power in a room, 0 to 1. The reactor beats everything; without it there are only the hand wheels.
 func level(id: int) -> float:
-	return 1.0 if by_reactor(id) else backup.level(id)
+	return maxf(sleepers.steady(id), backup.level(id))
 
 func by_reactor(id: int) -> bool:
 	return reactor.reach > 0.0 and rect_of(rooms[id]).get_center().distance_to(rect_of(rooms[414]).get_center()) <= reactor.reach
@@ -68,7 +94,7 @@ func by_reactor(id: int) -> bool:
 func powered(id: int) -> bool: return level(id) >= Backup.ENOUGH
 
 func _process(_d: float) -> void:
-	for id in nodes: nodes[id].show_power(1.0 if by_reactor(id) else backup.light(id), by_reactor(id))
+	for id in nodes: nodes[id].show_power(maxf(sleepers.steady(id), backup.light(id)), by_reactor(id))
 	for n in link_nodes:
 		var best: float = maxf(nodes[int(n.link.a)].level, nodes[int(n.link.b)].level)
 		n.modulate = Color(.2, .23, .32).lerp(Color.WHITE, clampf(best, 0.0, 1.0))
@@ -78,8 +104,35 @@ func _process(_d: float) -> void:
 
 ## Use a console. Valves turn by hand; everything else needs power in the room.
 func use_station(s: Dictionary) -> void:
-	if s.act != "bypass" and not powered(s.room): reactor.said.emit("The console is dead. Spin the backup in this room.")
+	if not s.act in BY_HAND and not powered(s.room): reactor.said.emit("The console is dead. Spin the backup in this room.")
+	elif s.act in ["generator", "cryo"]: sleepers.use(s.act)
 	else: reactor.use(s.act)
+
+const BY_HAND := ["bypass", "cryo"]   # valves and breakers: no power needed
+
+func station_label(s: Dictionary) -> String:
+	return sleepers.label(s.act) if s.act in ["generator", "cryo"] else reactor.label(s.act)
+
+## The console within arm's reach, or {}.
+func station_near(room: int, at: Vector2) -> Dictionary:
+	for s in stations:
+		if s.room == room and absf(s.x - at.x) < 34.0 and absf(s.y - at.y) < 4.0: return s
+	return {}
+
+## Not every room has a hatch, but every tube has several. Ladders hang where paint_rooms.py found a gap in the furniture.
+func _cut_hatches() -> void:
+	for t in data.tubes:
+		var few: bool = t.over.size() + t.under.size() < 6
+		for side in [[t.over, true], [t.under, false]]:
+			for n in side[0]:
+				var id := int(n)
+				if not few and (id * 7 + 3) % 5 > 2: continue
+				var l: Dictionary = layout.get("%03d" % id, {})
+				if not l.has("ladder"): continue
+				var x: float = rooms[id].rect[0] + l.ladder
+				if x < t.x0 - 60 or x > t.x1 + 60: continue
+				x = clampf(x, t.x0 + 30, t.x1 - 30)
+				hatches.append({"tube": t.id, "room": id, "x": x, "y": float(t.y), "floor": float(rooms[id].levels[-1]), "up": side[1]})
 
 func _build_hull() -> void:
 	var src := TileSetAtlasSource.new()

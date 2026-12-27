@@ -14,12 +14,16 @@ from PIL import Image
 import scenes
 from light import Scene
 from layouts import *
+from dress import dress
 
 S = 4
 WALLS = dict(hall=((84, 92, 106), (76, 82, 92), "hall"), med=((150, 168, 172), (104, 116, 120), "tile"), home=((150, 112, 88), (118, 62, 52), "wood"), garden=((86, 116, 92), (96, 82, 62), "slat"),
              tech=((58, 74, 106), (56, 64, 82), "grid"), plant=((92, 82, 74), (84, 76, 70), "panel"), cargo=((112, 110, 90), (92, 88, 76), "ribs"))
 LAMPS = dict(hall=((225, 235, 255), 2.4, 2), med=((225, 242, 255), 2.8, 2), home=((255, 200, 130), 2.7, 2), garden=((225, 255, 190), 2.7, 2), tech=((130, 170, 255), 2.0, 2), plant=((255, 190, 120), 2.8, 2), cargo=((255, 232, 190), 2.8, 2))
 SYS = dict(power=(255, 220, 0), engines=(230, 40, 20), nav=(70, 110, 255), life=(40, 210, 70), cryo=(0, 210, 230), crew=(220, 50, 230))
+
+FLIP = {105, 110, 113, 203, 205, 211, 213, 302, 306, 311, 313, 318, 321, 323, 404, 406, 409, 412, 417, 419, 421, 427, 507, 509, 512, 515, 517, 520, 526, 611, 613, 710, 712, 811, 911}   # furniture on the left, so a deck is not the same picture over and over
+KEEP = {308: (30, 60, 170, 145), 414: (300, 36, 440, 108), 504: (230, 40, 380, 125), 101: (0, 0, 0, 0), 428: (0, 0, 0, 0), 102: (180, 18, 280, 66)}
 
 class Pen:
     """Stands in for ImageDraw: the room layouts draw flat shapes, this turns each into a lit solid."""
@@ -63,15 +67,21 @@ class Hi(Room, Scene):
     """Same layouts as before, now with materials, depth and light."""
     def __init__(s, n, w, h, fin, lift, hurt, stripe):
         Scene.__init__(s, w, h, S, n); s.n, s.lift, s.fin, s.F, s.c = n, lift, fin, h - 8, FIN[fin]; s.r = random.Random(n); s.d = Pen(s); s.hurt = hurt
-        wall, floor, kind = WALLS[fin]; s.r, keep = s.np, s.r; scenes.shell(s, wall, floor, kind); s.r = keep; s.fixtures(); s.number(stripe)
+        wall, floor, kind = WALLS[fin]; s.r, keep = s.np, s.r; scenes.shell(s, wall, floor, kind); s.r = keep; s.stripe = stripe; s.fixtures(); dress(s, fin, n, n // 100, scenes.SPIN.get(n) and dict(scenes.SPIN[n], x=w - scenes.SPIN[n]['x'], lead=-scenes.SPIN[n]['lead']) if n in FLIP else scenes.SPIN.get(n), KEEP.get(n, (8, 18, 98, 66))); s.a[:] = False
     def number(s, stripe):
-        x, y, z = {308: (40, 122, 52), 414: (312, 88, 46), 504: (240, 104, 56), 101: (17, 54, 30), 428: (62, 50, 30), 102: (190, 52, 30)}.get(s.n, (14, 52, 30))
+        x, y, z = {308: (40, 122, 52), 414: (312, 88, 46), 504: (240, 104, 56), 101: (17, 54, 30), 428: (62, 50, 30), 102: (190, 52, 30)}.get(s.n, (s.w - 88, 52, 30) if s.n in FLIP else (14, 52, 30))
         ink = {"med": (36, 78, 88), "home": (56, 34, 26), "cargo": (44, 40, 30)}.get(s.fin) or (228, 224, 210); s.text(f"{s.n:03d}", x, y, z, ink, .8); Scene.box(s, x, y + z * .2, z * 2.4, z * .09, stripe, z="on", t=.5, emit=.22)
+    def finish_up(s):
+        """Mirror the room if it is one of the flipped ones, then paint the number on."""
+        if s.n in FLIP:
+            for k in ("alb", "z", "g", "e", "a"): setattr(s, k, getattr(s, k)[:, ::-1].copy())
+            s.lights = [(s.w - l[0], *l[1:]) for l in s.lights]; s.cones = [(s.w - c[0], *c[1:]) for c in s.cones]
+        s.number(s.stripe)
     def fixtures(s):
         col, power, _ = LAMPS[s.fin]; burn = max([l for k, l, *_ in s.hurt if k == "burn"] or [0]); ice = max([l for k, l, *_ in s.hurt if k == "frost"] or [0])
-        xs = [s.w * .3, s.w * .76] if s.w < 400 else list(np.arange(80, s.w, 190)); s.tint = (.075, .085, .115)
+        xs = [s.r.uniform(44, 118), s.r.uniform(206, 288)] if s.w < 400 else list(np.arange(80, s.w, 190) + np.array([s.r.uniform(-34, 34) for _ in np.arange(80, s.w, 190)])); s.tint = (.075, .085, .115)
         for i, x in enumerate(xs):
-            dead = s.r.random() < .16 + burn * .75 + ice * .5 and not (i == len(xs) - 1 and burn < .4)
+            dead = s.r.random() < .2 + burn * .75 + ice * .5 and not (i == len(xs) - 1 and burn < .4)
             if s.w < 400 and s.lift and .4 < x / s.w < .6: continue
             wide = 15 if s.fin in ("home", "garden") else 21
             Scene.box(s, x - wide - 2, 10, wide * 2 + 4, 4, (150, 154, 158), r=1, z=8, t=5, tex="metal", gloss=.6); Scene.box(s, x - wide, 13, wide * 2, 1.8, col if not dead else (70, 74, 78), z=11, t=1, emit=0 if dead else 3.6)
@@ -118,7 +128,10 @@ class Hi(Room, Scene):
         c = GRN if lit else RED; Scene.disc(s, *P(0, 5.5), 2.2 * k, c, z="on", t=1, prof="round", emit=2.6); s.lights.append((*P(0, 40 if full and lit else 5), 30, np.array((120, 210, 240) if full and lit else c, np.float32) / 255 * .7, 46 * k))
     def k_pods(s, n, on):
         for x, lit in zip(s.spots(int(n), 122, 318), on): s.pod(x, s.F, lit == "1" or s.n == 103, lit == "1", .66 if int(n) == 5 else .56)
-    def k_empty(s): Room.k_empty(s); s.pod(52, s.F, False, False, 1.18); s.pod(114, s.F, True, True, 1.18)
+    def k_empty(s):
+        for x, y, w, h in ((232, 116, 74, 8),): Scene.box(s, x, y, w, h, (206, 210, 208), r=3, z=8, t=6, bev=3, tex="cloth", gloss=.1); Scene.box(s, x, y - 6, 17, 8, (228, 230, 224), r=3, z=11, t=5, bev=3, tex="cloth", gloss=.05); Scene.box(s, x - 2, y + 8, w + 4, 5, RED, z=8, t=5); [Scene.box(s, q, y + 13, 5, s.F - y - 13, STEEL, z=7, t=4, prof="round", tex="metal") for q in (x + 6, x + w - 12)]
+        s.poly([(250, 124), (292, 122), (300, 146), (262, 140)], (120, 146, 160), z=15, t=2, bev=2, tex="cloth", gloss=.05); s.stain(268, 152, 24, 12, (.05, .05, .06), .5)
+        s.pod(52, s.F, False, False, 1.18); s.pod(114, s.F, True, True, 1.18)
     def k_bunks(s, n, what):
         q = {"blue": ((52, 70, 122), (62, 84, 138)), "cases": ((120, 116, 100), (98, 96, 88)), "posters": ((128, 62, 124), (54, 104, 128)), "tools": ((104, 104, 72), (150, 84, 44))}[what]; r = s.r
         for k, x in enumerate((124, 187, 250) if n == "3" else (126, 238)):
@@ -155,12 +168,40 @@ class Hi(Room, Scene):
         s.alb[k] = np.array((.74, .87, .95), np.float32) * (.8 + .25 * s.n1[k])[:, None]; s.z[k] += np.clip(f[k] * 9, 0, 6) + s.n1[k] * .5; s.g[k] = .9; rim = (f > .02) & ~k; s.alb[rim] = s.alb[rim] * .6 + .3
         for _ in range(int(lv * s.w / 7)): x, q = s.r.uniform(3, s.w - 6), s.r.uniform(6, 16 + lv * 40); w = s.r.uniform(1.6, 4); s.poly([(x, 9), (x + w, 9), (x + w * .5, 9 + q)], (190, 224, 242), z=16, t=3, prof="round", gloss=1)
 
+def plan(job):
+    """Ask a quick low-res copy of the room what is on its wall, then hang the wheel and the ladder in real gaps."""
+    global S
+    i, w, h, lift, hurt, stripe, _, ladder, foot = job; cv2.setNumThreads(1); keep, S = S, 1; scenes.DRY[0] = True
+    try:
+        if i in (104, 304, 518): s = getattr(scenes, f"r{i}")(1); num = KEEP.get(i, (8, 18, 98, 66))
+        else: fin, kit, _ = LOOKS[i]; s = Hi(i, w, h, fin, lift, [], stripe); s.kit(kit); s.finish_up(); num = KEEP.get(i) or ((w - 98, 18, w - 8, 66) if i in FLIP else (8, 18, 98, 66))
+        full = s.a.astype(np.float32); full[:, :14] = full[:, w - 14:] = 1; full[num[1]:num[3], num[0]:num[2]] += .8
+        if lift: full[:, w // 2 - 28:w // 2 + 28] = 3
+        if i in (316, 420): full[h - 50:, 190:230] = 3
+    finally: S = keep; scenes.DRY[0] = False
+    r = random.Random(i * 31); got = {}
+    def best(bw, bh, ys, tries=400, shy=True):
+        top = None
+        for _ in range(tries):
+            x, y = r.uniform(16 + bw / 2, w - 16 - bw / 2), r.uniform(*ys); raw = float(full[int(y - bh / 2):int(y + bh / 2), int(x - bw / 2):int(x + bw / 2)].mean()); cost = raw + r.uniform(0, .3) + (.4 if shy and num[0] - 14 < x < num[2] + 14 else 0)
+            if top is None or cost < top[0]: top = (cost, x, y, raw)
+        return top
+    if i != 102:
+        style = r.choice(["under", "left", "right"]); bw, bh = (32, 58) if style == "under" else (52, 40)
+        if i in (101, 428): got["spin"] = dict(x=round(w * .5), y=foot - 50, style="under", lead=0)
+        else:
+            _, x, y, _ = best(bw + 4, bh, (foot - 66, foot - 44)); got["spin"] = dict(x=round(x), y=round(y), style=style, lead=r.choice([-7, 0, 7])); full[int(y - 34):, int(x - 28):int(x + 28)] = 3
+    if ladder:
+        _, x, _, raw = best(18, h - 40, (h / 2, h / 2 + 1), 900)
+        if raw < .34: got["ladder"] = round(x)      # no real gap in the furniture, no hatch
+    return i, got
+
 def paint(job):
-    i, w, h, lift, hurt, stripe, by_hand = job; cv2.setNumThreads(1); out = ROOT / f"art/rooms_hi/{i:03d}.png"
+    i, w, h, lift, hurt, stripe, by_hand, *_ = job; cv2.setNumThreads(1); out = ROOT / f"art/rooms_hi/{i:03d}.png"
     if not by_hand:
         if i in (104, 304, 518): im = getattr(scenes, f"r{i}")(S)
         else:
-            fin, kit, _ = LOOKS[i]; s = Hi(i, w, h, fin, lift, hurt, stripe); s.kit(kit)
+            fin, kit, _ = LOOKS[i]; s = Hi(i, w, h, fin, lift, hurt, stripe); s.kit(kit); s.finish_up()
             for what, lv, side, _ in hurt:
                 if what == "burn": s.burn(lv, side)
                 if what == "roots": s.roots(lv, side, side == 0)
@@ -177,6 +218,10 @@ if __name__ == "__main__":
         i = r["id"]
         if i not in LOOKS: continue
         if i != 308: notes[f"{i:03d}"]["look"] = LOOKS[i][2] + "." + "".join(f" {h[3]}." for h in hist[i])
-        have = (ROOT / f"art/rooms_hi/{i:03d}.png").exists(); jobs.append((i, *r["rect"][2:], i in lifts, hist[i], SYS[notes[f"{i:03d}"]["system"]], have and "--all" not in ask and str(i) not in ask))
+        have = (ROOT / f"art/rooms_hi/{i:03d}.png").exists(); jobs.append((i, *r["rect"][2:], i in lifts, hist[i], SYS[notes[f"{i:03d}"]["system"]], have and "--all" not in ask and str(i) not in ask, i in {n for t in ship["tubes"] for n in t["under"] + t["over"]}, r["levels"][-1] - r["rect"][1]))
+    with Pool() as p: layout = dict(p.map(plan, jobs))
+    layout[9] = dict(spin=dict(x=112, y=136, style="under", lead=0)); layout[414] = dict(spin=dict(x=580, y=524, style="under", lead=0))
+    (ROOT / "data/layout.json").write_text("{\n" + ",\n".join(f'"{k:03d}": {json.dumps(v)}' for k, v in sorted(layout.items())) + "\n}\n")
+    for k, v in layout.items(): scenes.SPIN[k] = v.get("spin")
     with Pool() as p: done = [i for i in p.imap_unordered(paint, sorted(jobs, key=lambda j: -j[1] * j[2]))]
     (ROOT / "data/rooms.json").write_text("{\n" + ",\n".join(f"{json.dumps(k)}: {json.dumps(v)}" for k, v in notes.items()) + "\n}\n"); print(len(done), "rooms ready")

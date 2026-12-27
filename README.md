@@ -7,7 +7,7 @@ Deep Space Repair Vessel Asclepius.47. One survivor wakes up in cryo, in a wheel
 | Key | Does |
 |---|---|
 | A / D | Roll |
-| W / S | Ride a lift (stand on the shaft) |
+| W / S | Ride a lift, or climb through a hatch into a Jefferies tube |
 | E | Use a console or take a battery. Hold it at a red wheel to spin up power |
 | F | Plug a battery into a wheel, or take it back |
 | Shift | Go faster |
@@ -29,6 +29,8 @@ Deep Space Repair Vessel Asclepius.47. One survivor wakes up in cryo, in a wheel
 - `art/rooms_hi/`: one hi-res picture per room, 4 pixels per game unit. Paint over any of them in Photoshop, then run `python3 tools/paint_rooms.py` to refresh the small copies in `art/rooms/`.
 - `art/hi/`: her, the hull, the reactor machinery, and the 2016 tree, coolant pipe and command pod.
 - `shaders/lens.gdshader` and `scripts/lens.gd`: the scaling pixel.
+- `tools/dress.py`: pipes, wires, ribs and greeblies on the walls.
+- `data/layout.json`: where wheels and ladders hang. Made by `tools/paint_rooms.py`.
 - `tools/light.py`: the painter. Shapes have height and material, and get lit for real.
 - `docs/DESIGN.md`: what the 2016 files say, and the draft repair steps.
 - `docs/ship_map.webp`: the whole ship at game size.

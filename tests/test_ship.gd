@@ -55,6 +55,8 @@ func _initialize() -> void:
 			if not seen.has([id, v]): bad += 1; printerr("cannot reach level ", v, " in ", id)
 	bad += _reactor(ship)
 	bad += _backup(ship, p)
+	bad += _tubes(ship, p)
+	bad += _sleepers(ship)
 	print("rooms %d, reached %d, problems %d" % [ship.rooms.size(), got.size(), bad])
 	quit(1 if bad else 0)
 
@@ -81,6 +83,7 @@ func _backup(ship: Ship, p: Player) -> int:
 		var w: Vector2 = b.wheels[id]
 		p.place(id, w.x, w.y)
 		var s := p.limits()
+		if not b.hung[id].style == "rollers" and (w.y - b.hung[id].at.y < 24.0 or w.y - b.hung[id].at.y > 80.0): bad += 1; printerr("she cannot reach the wheel in ", id)
 		if p.level != w.y or w.x < s.x - 1 or w.x > s.y + 1: bad += 1; printerr("wheel out of reach in ", id)
 		if b.next_to[id].is_empty(): bad += 1; printerr("nothing touches ", id)
 	for l in ship.links:                       # a dead lift must have its wheel on the same floor
@@ -98,6 +101,10 @@ func _backup(ship: Ship, p: Player) -> int:
 	if b.time_left(405) > 300.5: bad += 1; printerr("a wheel alone must stop at five minutes")
 	if not is_equal_approx(ship.level(404), Backup.SHARE) or not is_equal_approx(ship.level(305), Backup.SHARE): bad += 1; printerr("neighbours should get a share")
 	if ship.level(110) != 0.0: bad += 1; printerr("power leaked too far")
+	var same := {}                             # not in the same spot in every room
+	for id in b.hung: if ship.rooms[id].rect[2] == 320: same[int((b.hung[id].at.x - ship.rooms[id].rect[0]) / 10)] = true
+	if same.size() < 12: bad += 1; printerr("the wheels hang in the same few places: ", same.size())
+	for id in b.hung: if (b.hung[id].style == "rollers") != (id == 102): bad += 1; printerr("rollers belong in 102 only")
 	var times: Array[float] = []
 	for n in [0, 1, 2]:
 		b.charge[405] = 1.0
@@ -126,4 +133,68 @@ func _backup(ship: Ship, p: Player) -> int:
 	print("hand wheels checked: %d, lasts %s seconds" % [b.wheels.size(), times.map(func(t): return roundi(t))])
 	ship.use_station({"act": "start", "room": 414})
 	if ship.reactor.running: bad += 1; printerr("the console worked without power")
+	return bad
+
+## Tubes run between every other deck, connect rooms, and need no power. The chair stays where she left it.
+func _tubes(ship: Ship, p: Player) -> int:
+	var bad := 0
+	for id in ship.tubes:
+		var t: Dictionary = ship.tubes[id]
+		var n := 0
+		for h in ship.hatches: if h.tube == id: n += 1
+		if n < 2: bad += 1; printerr("tube ", id, " has only ", n, " hatches")
+		for r in ship.rooms.values():          # a tube must not run through a room, and she needs 17 to crawl
+			var q := Ship.rect_of(r)
+			if r.shape != "pod" and q.end.x > t.x0 + 4 and q.position.x < t.x1 - 4 and q.end.y > t.y - 17 and q.position.y < t.y - 2: bad += 1; printerr("tube ", id, " cuts through ", r.id)
+	for h in ship.hatches:                     # out of the chair, through, along, back out, for every hatch
+		p.in_chair = true
+		p.place(h.room, h.x, h.floor)
+		var got := p.hatch(1 if h.up else -1)
+		if got.is_empty(): bad += 1; printerr("hatch out of reach: ", h); continue
+		ship.backup.carried = 3
+		p.leave_chair()
+		p.arrive(got)
+		if p.tube != h.tube or ship.backup.carried != 1 or p.chair_load != 2: bad += 1; printerr("getting into the tube went wrong: ", h)
+		p.position = Vector2(h.x, h.y)
+		for i in 5: p.roll(6.0)
+		p.position.x = h.x
+		var back := p.hatch(-1 if h.up else 1)
+		if back.is_empty(): bad += 1; printerr("no way back out: ", h); continue
+		p.arrive(back)
+		p.position = Vector2(h.x, h.floor)
+		if p.tube != "" or p.room != h.room or not p.chair_near(): bad += 1; printerr("chair is not where she left it: ", h)
+		p.take_chair()
+		if ship.backup.carried != 3: bad += 1; printerr("lost batteries in the chair")
+	ship.backup.carried = 0
+	print("tubes %d, hatches %d" % [ship.tubes.size(), ship.hatches.size()])
+	return bad
+
+## Two hours from waking. Power in the room holds the clock; two different steady sources can save them.
+func _sleepers(ship: Ship) -> int:
+	var bad := 0
+	var s := ship.sleepers
+	for id in ship.backup.charge: ship.backup.charge[id] = 0.0
+	for id in s.bays: s.left[id] = 7200.0
+	for i in 100: s.step(1.0)
+	if s.left[102] != 7100.0 or s.left[103] != 7100.0: bad += 1; printerr("the clock should have lost 100 seconds")
+	ship.backup.charge[103] = 1.0
+	for i in 100: s.step(1.0)
+	if s.left[103] != 7100.0: bad += 1; printerr("hand power should hold the clock")
+	ship.backup.charge[103] = 0.0
+	s.use("generator")
+	if s.steady(103) > 0.0: bad += 1; printerr("the generator should do nothing for cryo until the breaker in 203 is closed")
+	s.use("cryo")
+	for i in 100: s.step(1.0)
+	for id in s.bays: if s.left[id] != 7200.0: bad += 1; printerr("steady power should charge ", id)
+	s.generator = false
+	s.tap = false
+	ship.reactor.reach = 5400.0                # the other way
+	for id in s.bays: if s.steady(id) != 1.0: bad += 1; printerr("a full reactor should reach ", id)
+	ship.reactor.reach = 2700.0
+	if s.steady(103) > 0.0: bad += 1; printerr("half power should not reach the bow")
+	ship.reactor.reach = 0.0
+	for i in 7201: s.step(1.0)
+	if s.people() != 0: bad += 1; printerr("after two hours without power nobody should be left")
+	s.lost.clear()
+	for id in s.bays: s.left[id] = 7200.0
 	return bad
