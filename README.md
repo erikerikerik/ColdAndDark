@@ -40,4 +40,6 @@ Deep Space Repair Vessel Asclepius.47. One survivor wakes up in cryo, in a wheel
 - `docs/DESIGN.md`: what the 2016 files say, and the draft repair steps.
 - `docs/ship_map.webp`: the whole ship at game size.
 
+Browser version: `mkdir -p web && godot --headless --export-release Web web/index.html` (needs the Godot 4.5 export templates).
+
 Check the ship after a change: `godot --headless --script tests/test_ship.gd`
