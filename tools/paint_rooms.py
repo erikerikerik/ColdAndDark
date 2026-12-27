@@ -156,7 +156,7 @@ class Hi(Room, Scene):
         for _ in range(int(3 + lv * 9)):
             x = 0 if side < 0 else s.w - 1 if side > 0 else s.r.uniform(120, s.w); y = 10 if up or not side else s.r.uniform(16, s.h - 30); w = s.r.uniform(2.2, 5); a = (0 if side < 0 else math.pi) if side and not up else math.pi / 2; q = [(x, y)]; leaf = []
             for _ in range(int(16 + lv * 34)):
-                a += s.r.uniform(-.42, .42); x += 5 * math.cos(a); y = min(y + 5 * math.sin(a), s.h - 5); q.append((x, y))
+                a = min(max(a + s.r.uniform(-.42, .42), .12), math.pi - .12); x += 5 * math.cos(a); y = min(y + 5 * math.sin(a), s.h - 5); q.append((x, y))
                 if s.r.random() < .5: leaf.append((x, y, s.r.uniform(0, 6.28)))
             for i, f in ((0, 1), (len(q) // 3, .72), (len(q) * 2 // 3, .45)): s.tube(q[i:i + len(q) // 3 + 2], w * f, (112, 78, 48), z=11 + s.r.random() * 5, tex="wood", gloss=.15)
             for x, y, t in leaf: r = s.r.uniform(2, 4.4); s.poly([(x, y), (x + r * math.cos(t - .5), y + r * math.sin(t - .5)), (x + r * 1.9 * math.cos(t), y + r * 1.9 * math.sin(t)), (x + r * math.cos(t + .5), y + r * math.sin(t + .5))], s.r.choice([(58, 140, 58), (88, 170, 70), (44, 104, 48)]), z=17, t=1.4, bev=.9, tex="cloth", gloss=.3)

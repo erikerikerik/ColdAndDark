@@ -17,10 +17,10 @@ def pendant(s, x, y, top=9, col=(255, 206, 130), k=1.0, power=2.6, rad=150):
 def stars(s, x0, y0, x1, y1, n, z):
     for _ in range(n): s.disc(s.r.uniform(x0, x1), s.r.uniform(y0, y1), s.r.choice([.13, .13, .26, .4]), (220, 230, 255), z=z, t=0, emit=s.r.uniform(.6, 2.6))
 def root(s, x, y, a, w, n, z, bounds, kids=.16, leaf=0.0, down=.06, col=(116, 80, 48)):
-    """One root and its side roots. a = heading, 90 degrees is straight down."""
+    """One root and its side roots. a = heading, 90 degrees is straight down. Roots never climb."""
     q = [(x, y)]; x0, y0, x1, y1 = bounds; more = []; lv = []
     for i in range(n):
-        a += s.r.uniform(-.34, .34) + (math.pi / 2 - a) * down; x += 5 * math.cos(a); y += 5 * math.sin(a)
+        a += s.r.uniform(-.34, .34) + (math.pi / 2 - a) * down; a = min(max(a, .04), math.pi - .04); x += 5 * math.cos(a); y += 5 * math.sin(a)
         if not (x0 < x < x1 and y0 < y < y1): break
         q.append((x, y))
         if w > 1 and s.r.random() < kids: more.append((x, y, a + s.r.choice([-1, 1]) * s.r.uniform(.5, 1.1), w * .6, int((n - i) * .8)))
@@ -86,7 +86,7 @@ def r407(S):
     for k, (cx_, c) in enumerate(((86, (200, 50, 44)), (92, (236, 230, 216)), (97, (40, 44, 52)))): s.poly([(cx_, 171), (cx_ + 5, 170), (cx_ + 6, 171.6), (cx_ + 1, 172)], c, z=28, t=.6, bev=.3)
     # the roots that did not stay decor: out through the broken pane, over the last table, across the floor
     keep = (4, 24, w - 4, F + 2); cx, cy = x0 + 4 * bw + 46, 86
-    for a_, th, n in ((1.9, 6.5, 44), (1.2, 5.5, 40), (2.5, 4.4, 34), (.7, 4.2, 40), (1.6, 3.4, 30), (-.5, 3, 20), (3.5, 2.8, 18)): root(s, cx + r.uniform(-7, 7), cy + r.uniform(-6, 6), a_, th, n, 27, keep, .13, .30, .05)
+    for a_, th, n in ((1.9, 6.5, 44), (1.2, 5.5, 40), (2.5, 4.4, 34), (.7, 4.2, 40), (1.6, 3.4, 30), (.3, 3, 20), (2.9, 2.8, 18)): root(s, cx + r.uniform(-7, 7), cy + r.uniform(-6, 6), a_, th, n, 27, keep, .13, .30, .05)
     for x in (418, 470, 494): root(s, x, F - 6, r.choice([.1, 3.0]), 3, 34, 27, (300, 160, w - 6, F + 1), .1, .4, .0)
     s.lamp(452, 128, 70, (255, 206, 140), 3.0, 170); s.lamp(500, 70, 60, (190, 240, 200), 1.3, 150)
     rubble(s, 26, 384, 470, [(186, 208, 214), (150, 176, 186), (92, 66, 46)], 28)

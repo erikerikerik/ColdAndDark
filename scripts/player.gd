@@ -179,7 +179,7 @@ func _process(delta: float) -> void:
 		queue_redraw()
 	if climbing or not in_chair: queue_redraw()
 	if get_viewport().gui_get_focus_owner() is LineEdit: return
-	var fast := 3.0 if Input.is_key_pressed(KEY_SHIFT) else 1.0
+	var fast := 3.0 if Game.start == "look" and Input.is_key_pressed(KEY_SHIFT) else 1.0
 	var dx := int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
 	roll(dx * (SPEED if in_chair else CRAWL) * fast * delta)
 	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP): ride(-1)

@@ -13,6 +13,7 @@ var links: Array = []
 var reactor: Reactor
 var backup: Backup
 var sleepers: Sleepers
+var job: Job
 var stations: Array[Dictionary] = []
 var tubes := {}        # "J1" -> dictionary from ship.json
 var tube_nodes := {}
@@ -58,8 +59,13 @@ func _ready() -> void:
 	sleepers.setup(self)
 	add_child(sleepers)
 	stations = reactor.stations.duplicate()
-	for s in [["generator", 610, 104.0], ["cryo", 203, 40.0]]:
-		stations.append({"act": s[0], "room": s[1], "x": rooms[s[1]].rect[0] + s[2], "y": rooms[s[1]].levels[-1]})
+	job = Job.new()
+	job.name = "Job"
+	job.setup(self)
+	add_child(job)
+	for s in Job.CONSOLES:
+		var at := job.spot(s[1], s[2])
+		stations.append({"act": s[0], "room": s[1], "x": at.x, "y": at.y})
 	backup = Backup.new()
 	backup.name = "Backup"
 	backup.setup(self)
@@ -104,14 +110,21 @@ func _process(_d: float) -> void:
 
 ## Use a console. Valves turn by hand; everything else needs power in the room.
 func use_station(s: Dictionary) -> void:
-	if not s.act in BY_HAND and not powered(s.room): reactor.said.emit("The console is dead. Spin the backup in this room.")
-	elif s.act in ["generator", "cryo"]: sleepers.use(s.act)
+	if not s.act in BY_HAND and not powered(s.room):
+		reactor.said.emit("The console is dead. Spin the backup in this room.")
+		return
+	var why := job.stops(s.act)
+	if why != "": job.said.emit(why)
+	elif s.act == "hotline": job.use(s.act)
+	elif s.act in FEED: sleepers.use(s.act)
 	else: reactor.use(s.act)
 
-const BY_HAND := ["bypass", "cryo"]   # valves and breakers: no power needed
+const FEED := ["generator", "cryo", "bow"]
+const BY_HAND := ["bypass", "cryo", "hotline"]   # valves and breakers: no power needed
 
 func station_label(s: Dictionary) -> String:
-	return sleepers.label(s.act) if s.act in ["generator", "cryo"] else reactor.label(s.act)
+	if s.act == "hotline": return job.label()
+	return sleepers.label(s.act) if s.act in FEED else reactor.label(s.act)
 
 ## The console within arm's reach, or {}.
 func station_near(room: int, at: Vector2) -> Dictionary:

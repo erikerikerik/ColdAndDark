@@ -47,7 +47,7 @@
 "404": {"spin": {"x": 208, "y": 111, "style": "left", "lead": 0}},
 "405": {"spin": {"x": 119, "y": 111, "style": "left", "lead": -7}, "ladder": 266},
 "406": {"spin": {"x": 206, "y": 132, "style": "right", "lead": 0}, "ladder": 27},
-"407": {"spin": {"x": 515, "y": 169, "style": "left", "lead": -7}},
+"407": {"spin": {"x": 188, "y": 170, "style": "left", "lead": -7}},
 "409": {"spin": {"x": 205, "y": 117, "style": "left", "lead": -7}, "ladder": 151},
 "410": {"spin": {"x": 116, "y": 117, "style": "left", "lead": 7}, "ladder": 275},
 "411": {"spin": {"x": 217, "y": 130, "style": "under", "lead": -7}, "ladder": 119},

@@ -4,17 +4,20 @@ Deep Space Repair Vessel Asclepius.47. One survivor wakes up in cryo, in a wheel
 
 **Open it:** install [Godot 4.5 or newer](https://godotengine.org/download) (free), choose Import, pick `project.godot`, press Play.
 
+**New game** is the first playable goal: keep the sleepers alive. **Look around the ship** has no clock and lets you jump to any room.
+
 | Key | Does |
 |---|---|
 | A / D | Roll |
 | W / S | Ride a lift, or climb through a hatch into a Jefferies tube |
 | E | Use a console or take a battery. Hold it at a red wheel to spin up power |
 | F | Plug a battery into a wheel, or take it back |
-| Shift | Go faster |
+| Esc | Pause and save |
+| Shift | Go faster (Look around only) |
 | Scroll, drag | Zoom, look around |
 | M | Whole ship |
-| P | Scaling pixel on / off |
-| G | Go to a room number |
+| P | Scaling pixel on / off (Look around only) |
+| G | Go to a room number (Look around only) |
 | Space | Back to her |
 
 ## Room numbers
@@ -33,6 +36,7 @@ Deep Space Repair Vessel Asclepius.47. One survivor wakes up in cryo, in a wheel
 - `data/layout.json`: where wheels and ladders hang. Made by `tools/paint_rooms.py`.
 - `tools/big_rooms.py`: the hand-set mess hall, captain's rooms and science deck.
 - `tools/light.py`: the painter. Shapes have height and material, and get lit for real.
+- `scripts/job.gd`: the first goal, its steps and clues.
 - `docs/DESIGN.md`: what the 2016 files say, and the draft repair steps.
 - `docs/ship_map.webp`: the whole ship at game size.
 

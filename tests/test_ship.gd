@@ -1,4 +1,5 @@
 extends SceneTree
+const Routes := preload("res://tests/routes.gd")
 ## godot --headless --script tests/test_ship.gd
 ## Rolls her through the real doors and lifts and checks every room can be reached.
 
@@ -56,6 +57,7 @@ func _initialize() -> void:
 	bad += _backup(ship, p)
 	bad += _tubes(ship, p)
 	bad += _sleepers(ship)
+	bad += _job(ship, p)
 	print("rooms %d, reached %d, problems %d" % [ship.rooms.size(), got.size(), bad])
 	quit(1 if bad else 0)
 
@@ -196,4 +198,74 @@ func _sleepers(ship: Ship) -> int:
 	if s.people() != 0: bad += 1; printerr("after two hours without power nobody should be left")
 	s.lost.clear()
 	for id in s.bays: s.left[id] = 7200.0
+	return bad
+
+## Plays the first goal through every combination of ways, with the real consoles, and times someone who knows the way.
+func _job(ship: Ship, p: Player) -> int:
+	var bad := 0
+	for s in ship.stations:                    # nothing on top of anything else
+		for w in ship.job.lying: if w.room == s.room and absf(w.at.x - s.x) < 50.0: bad += 1; printerr(w.what, " is on top of a console in ", s.room)
+	for w in ship.job.lying:
+		if absf(ship.backup.wheels[w.room].x - w.at.x) < 50.0: bad += 1; printerr(w.what, " is on top of the wheel in ", w.room)
+		p.place(w.room, w.at.x)
+		if absf(p.position.x - w.at.x) > 1.0 or ship.job.near(w.room, p.position).is_empty(): bad += 1; printerr("cannot reach ", w.what, " in ", w.room)
+	for t in Job.LEADS.values():               # every room a clue names must be real
+		for n in RegEx.create_from_string("\\b\\d{3}\\b").search_all(t): if not ship.rooms.has(n.get_string().to_int()): bad += 1; printerr("a clue names room ", n.get_string())
+	var clean := Save.pack(ship, p)
+	clean.p_room = 102
+	clean.p_level = ship.rooms[102].levels[-1]
+	clean.at = Vector2(ship.rooms[102].rect[0] + 160, clean.p_level)
+	clean.p_in_chair = true
+	clean.p_tube = ""
+	var lines := [[["fuse", 413], ["cryo", 203]], [["fuse", 418], ["cryo", 203]], [["bow", 317]]]
+	var ways := []
+	for l in lines:
+		for f in [504, 516]: ways.append([["fuel", f], ["generator", 610]] + l)
+		ways.append([["bypass", 420], ["start", 316]] + l)
+	for heat in [["torch", 410], ["hotline", 406]]:
+		for start in [414, 316]: ways.append([heat, ["thaw", 414], ["pump", 414], ["start", start]])
+	var times: Array[int] = []
+	for way in ways:
+		Save.unpack(clean, ship, p)
+		var here := [102, clean.p_level, clean.at.x]
+		var t := 0.0
+		for k in way.size():
+			if ship.job.ended != "": bad += 1; printerr("finished too early: ", way)
+			var at := {}
+			for w in ship.job.lying: if w.what == way[k][0] and w.room == way[k][1]: at = {"room": w.room, "x": w.at.x, "y": w.at.y, "thing": w}
+			for s in ship.stations: if s.act == way[k][0] and s.room == way[k][1]: at = s
+			var there := [int(at.room), float(at.y), float(at.x)]
+			t += Routes.trip(ship, here, there) + 5.0
+			here = there
+			for i in ship.backup.charge: ship.backup.charge[i] = 0.0
+			ship.backup.charge[at.room] = 1.0
+			if at.has("thing"): ship.job.take(at.thing)
+			else: ship.use_station(at)
+			for i in 80: ship.reactor.step(.1); ship.job.step(.1)
+		for i in ship.backup.charge: ship.backup.charge[i] = 0.0     # hand power must not be what saves them
+		for i in 60: ship.job.step(.1)
+		if ship.job.ended != "won" or not is_finite(t): bad += 1; printerr("this way should work: ", way, " ", ship.job.leads)
+		times.append(roundi(t))
+	times.sort()
+	Save.unpack(clean, ship, p)                # shortcuts that must fail
+	for i in ship.backup.charge: ship.backup.charge[i] = 1.0
+	for act in [["generator", 610], ["cryo", 203], ["thaw", 414]]:
+		for s in ship.stations: if s.act == act[0] and s.room == act[1]: ship.use_station(s)
+	if ship.sleepers.generator or ship.sleepers.tap or ship.reactor.thawed: bad += 1; printerr("something worked without its part")
+	if ship.job.leads.size() < 5: bad += 1; printerr("a dead console should say what it needs: ", ship.job.leads)
+	for i in 100: ship.job.step(.1)
+	if ship.job.ended != "": bad += 1; printerr("ended with nothing fixed")
+	ship.job.bag.append("fuse")                # save and load give back the same game
+	ship.backup.charge[405] = .37
+	var before := Save.pack(ship, p)
+	var after: Dictionary = str_to_var(var_to_str(before))
+	Save.unpack(clean, ship, p)
+	Save.unpack(after, ship, p)
+	if var_to_str(Save.pack(ship, p)) != var_to_str(before): bad += 1; printerr("a loaded game differs from the saved one")
+	Save.unpack(clean, ship, p)
+	for i in ship.backup.charge: ship.backup.charge[i] = 0.0
+	for i in 7201: ship.sleepers.step(1.0); ship.job.step(1.0)
+	if ship.job.ended != "lost": bad += 1; printerr("losing everyone should end the game")
+	Save.unpack(clean, ship, p)
+	print("ways to save them: %d, all work. Knowing the way: %s to %s" % [ways.size(), Backup.clock(times[0]), Backup.clock(times[-1])])
 	return bad

@@ -27,6 +27,24 @@ Filled in around that (proposed):
 - The captain's mess is still laid for seven, with one chair on its back.
 - 310, the old mess hall, is a pantry for the galley. 302, the old captain's cabin, is the lieutenant's, with a copy of the captain's codes: a second way into the safe in 011.
 
+## First playable version (goal decided, steps proposed)
+
+She wakes up and gets lasting power to the pods before their two hours run out. `scripts/job.gd` holds all of it.
+
+| What she needs | One way | Another way |
+|---|---|---|
+| A source | Generator 610, with a can of fuel from 504 or 516 | Reactor 414, started there or from 316 |
+| Coolant for the reactor | Thaw tank 3 and pump: full power, reaches the pods by itself | Bypass in 420: half power, still needs a line |
+| Heat to thaw tank 3 | Torch from 410 | Hot line in 406 |
+| A line to the pods | Breaker 203, with a fuse from 413 or 418 | Switchboard 317 |
+
+- 13 combinations, all tested. She learns the steps by trying things: each dead console adds a clue at the top left.
+- It ends when everyone still alive is on lasting power, or when no one is left.
+- The clock stops when the game is paused or closed. One save, written every 5 seconds.
+- **Open question:** someone who knows the way needs only 1 to 2 minutes. How long a first-time player needs is not known until someone plays it. If two hours turns out far too generous, either shorten the clock or make the steps longer.
+
+Parked for later: sound, waking someone, moving sleepers to 318, saving the tree, space legs, the jump.
+
 ## Sleepers (decided)
 
 The pods run on a battery that lasts two hours from the moment she wakes. She has that long to work out how to keep them powered.
@@ -36,8 +54,8 @@ The pods run on a battery that lasts two hours from the moment she wakes. She ha
 How it works around that (proposed):
 
 - Any power in a bay holds its clock. Hand power only buys time.
-- Steady power charges the battery back up. Two ways to get it: the reactor at full power, or the generator in 610 plus the breaker in 203.
-- If a clock reaches zero, that bay is lost. There is no game over yet.
+- Lasting power charges the battery back up. See "First playable version".
+- If a clock reaches zero, that bay is lost. If all three are lost, the game is over.
 
 ## Jefferies tubes (decided)
 
@@ -111,7 +129,7 @@ No two rooms share a picture, and nothing is random decoration. Each room is pai
 1. **What it is for.** Seven wall finishes (medical, home, garden, tech, plant, cargo, hallway) and its own furniture.
 2. **What happened to it.** Four causes, stronger the closer a room is:
    - Fuel tank 518 blew: soot and debris, heaviest on the side facing it.
-   - The tree escaped 308: roots and leaves in the rooms around it.
+   - The tree's roots only grow down (decided): 406, 407, 409 and 410, on the deck below it. Never beside or above it.
    - The basin in 407 leaks: water in 506 to 510 below.
    - Heat was lost or a room is open to space: ice at the bow lens, the far stern and the escape pods.
 

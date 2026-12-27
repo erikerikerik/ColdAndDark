@@ -479,8 +479,8 @@ def history(ship):
         if lv > .08: out[i].append(("burn", lv, (bx > x) - (bx < x) if i != 518 else 0, "Burnt when 518 blew" if i != 518 else "Blown out from inside"))
         tx, ty = at[308]; dx = max(0, abs(x - tx) - 488 - 160)
         if i != 308 and dx < 120 and abs(y - ty) < 560 and i not in (506, 507, 508, 509, 510):
-            if i == 407: continue                        # its roots are part of the decor, painted by hand
-            up = i == 409; out[i].append(("roots", .9 if up else .75 - abs(y - ty) / 900, 0 if up else (tx > x) - (tx < x), "The tree is growing in"))
+            if i == 407 or y < ty + 350: continue        # roots only grow down: nothing beside or above the tree. 407 is painted by hand
+            up = i == 409; out[i].append(("roots", .9 if up else .75 - abs(y - ty) / 900, 0 if up else (tx > x) - (tx < x), "Roots have come down from the tree"))
     for i, lv in ((508, .9), (507, .6), (509, .6), (506, .3), (510, .3), (514, .5), (610, .25)): out[i].append(("flood", lv, 0, "Wet: 514 is leaking" if i == 514 else "Wet: water is coming down from the basin in 407"))
     for i, lv, why in ((202, .42, "Frosted: a coolant line is weeping"), (912, .5, "Iced over: open to space where the pods left"), (911, .3, "Iced over from 912"), (101, .45, "Iced over: the lens is cracked"), (328, .35, "Iced over: no heat this far aft"), (326, .3, "Iced over: no heat this far aft"), (526, .4, "Iced over: no heat this far aft")): out[i].append(("frost", lv, 0, why))
     return out
